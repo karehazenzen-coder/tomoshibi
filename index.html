@@ -13,6 +13,7 @@
 <meta property="og:url" content="https://karehazenzen-coder.github.io/tomoshibi/">
 <meta property="og:image" content="https://karehazenzen-coder.github.io/tomoshibi/ogp.png">
 <meta name="twitter:card" content="summary_large_image">
+<script>window.CLOUD={"key": "AIzaSyBbvdVz0_RMb70tPLvd0lgSSyvOTolepxc", "project": "tomosibi-cd909", "client": "474450488835-q2qm4skto73ao2e8t9k7093f7prj9a6f.apps.googleusercontent.com", "at": "https://karehazenzen-coder.github.io/tomoshibi/"}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
 <style>
@@ -471,7 +472,7 @@ const BN={
 const UPS={hp:{n:'体力づくり',d:'最大体力が5増える',b:50},atk:{n:'腕みがき',d:'攻撃が1増える',b:70},kit:{n:'杖の手入れ',d:'冒険の始めに持っている杖を、1回多く振れる',b:60}};
 
 /* ===== 状態 ===== */
-const VER='版43(12月26日)',KEY='tomoshibi-1',$=i=>document.getElementById(i);
+const VER='版44(12月26日)',KEY='tomoshibi-1',$=i=>document.getElementById(i);
 const gp=n=>`<span class="gp">${n}<b>G</b></span>`; // お金の書き方はこれだけを使う
 const R=n=>Math.floor(Math.random()*n),pick=a=>a[R(a.length)],I=(x,y)=>y*W+x,cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 const D8=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
@@ -480,8 +481,8 @@ let S={tut:0,gold:0,up:{hp:0,atk:0,kit:0},best:0,wins:0,ms:{},run:null,job:{},st
 const GOOD=KEY+'-good',BACK=KEY+'-back',BROKEN=KEY+'-broken',S0=JSON.stringify(S),errs=[];let hold='',noSave=false;
 addEventListener('error',e=>{errs.push(String(e.message).slice(0,160));if(errs.length>3)errs.shift()});
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}},put2=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}},drop2=k=>{try{localStorage.removeItem(k)}catch{}};
-function save(){if(quiet||test||hold)return;const t=JSON.stringify(S);if(put2(KEY,t)){if(noSave){noSave=false;badge()}return}
- drop2(GOOD);if(put2(KEY,t))return; // 場所が足りないときは、控えを消してもう1度
+function save(){if(quiet||test||hold)return;const t=JSON.stringify(S);if(put2(KEY,t)){if(noSave){noSave=false;badge()}later();return}
+ drop2(GOOD);if(put2(KEY,t))return later(); // 場所が足りないときは、控えを消してもう1度
  if(!noSave){noSave=true;badge();if(G&&!$('play').hidden)log('この端末では、セーブが保存されていない。拠点の「セーブ」で確かめられる')}}
 const badge=()=>{$('nosv').hidden=!noSave};
 const st=()=>STG[G.stage||'cave'],last=()=>G.nw?G.last||st().last:LAST0[G.stage||'cave'],fln=(n,k=G?.stage)=>k==='tut'?`練習の洞の${n}階`:k==='plain'?`エリア${n}`:`地下${n}階`;
@@ -1256,7 +1257,7 @@ function giveup(){ // 冒険の途中でやめる
  on('x',close);on('qy',()=>{close();if(S.run.tut){S.run=null;save();return home()}G=S.run;G.over='dead';G.quit=1;finish()})}
 function names(back){ // 自分と仲間の名前。はじめて開いたときは、決めるまで閉じない
  const first=!S.named,l=[['me',me(),S.tut<2?'novice':J(S.set.main).adv||S.set.main,'自分'],...Object.keys(CLS).map(k=>[k,CLS[k].a,k,CLS[k].n])],leave=()=>{close();if(back)back();else home()};
- sheet(`${first?'<h2>名前を決めよう</h2><p>あとから、拠点の「名前」でいつでも変えられる。</p>'+(noSave?`<p class="pv">${WARN}</p>`:''):head('名前')}<form id="nmf">${l.map(([k,v,h,t],i)=>`${i===1?'<h3>仲間の名前</h3>':''}<label class="nmr"><canvas data-h="${h}"></canvas><span>${t}</span><input data-nm="${k}" value="${first&&k==='me'&&!S.name?'':v}" placeholder="${k==='me'?'トモ':NAME0[k]}" maxlength="12" autocomplete="off" enterkeyhint="done"></label>`).join('')}<p class="s" id="nmm" role="status">6文字まで。空のままなら、うすい字の名前になる。</p><button class="main big" style="margin-top:10px">${first?'この名前で始める':'この名前にする'}</button></form>`);
+ sheet(`${first?'<h2>名前を決めよう</h2><p>あとから、拠点の「名前」でいつでも変えられる。</p>'+(noSave?`<p class="pv">${WARN}</p>`:''):head('名前')}<form id="nmf">${l.map(([k,v,h,t],i)=>`${i===1?'<h3>仲間の名前</h3>':''}<label class="nmr"><canvas data-h="${h}"></canvas><span>${t}</span><input data-nm="${k}" value="${first&&k==='me'&&!S.name?'':v}" placeholder="${k==='me'?'トモ':NAME0[k]}" maxlength="12" autocomplete="off" enterkeyhint="done"></label>`).join('')}<p class="s" id="nmm" role="status">6文字まで。空のままなら、うすい字の名前になる。</p><button class="main big" style="margin-top:10px">${first?'この名前で始める':'この名前にする'}</button></form>${first?`<button id="nml" style="width:100%;margin-top:10px">${window.CLOUD?'ログインか、':''}前のセーブを読みこむ</button>`:''}`);if(first)on('nml',()=>saves());
  if(!first)on('x',leave);
  $('nmf').onsubmit=e=>{e.preventDefault();const o={};for(const q of $('nmf').querySelectorAll('input')){const t=[...q.value.replace(/[<>&"'`\\]/g,'').trim()];if(t.length>6){$('nmm').textContent=`「${t.join('')}」は長すぎる。6文字までにしてください。`;return q.focus()}o[q.dataset.nm]=t.join('')||q.placeholder}
   const v=Object.values(o),d=v.find((n,i)=>v.indexOf(n)!==i);if(d){$('nmm').textContent=`「${d}」が2人いる。ちがう名前にしてください。`;return}
@@ -1388,7 +1389,7 @@ const FAQ=[['動きと罠',['自分が1回動くと、敵も1回動く。止ま�
  ['やけどと水',[`やけどの間は、毎ターン最大体力の${AIL.fi.rate}%が減る。${AIL.fi.min}ターンは必ず続き、そのあとは毎ターン1/2の確率で消える。自分、仲間、敵のどれも同じ。`,`溶岩でついた「ひどいやけど」は、毎ターン${AIL.fi.high}%が減る。中ボスと主には、減る量が1/4になる。`,'浅い水に入るか、水の杖か「水の輪」の水がかかると、すぐ消える。水の中にいれば、やけどしない。',`水に入るか水がかかると「濡れ」になり、水から出ても${AIL.wt.min}ターン続く。濡れている間は、やけどを1回防いで乾く。代わりに凍りやすく、凍る時間も長い。敵も同じなので、水をかけてから凍らせると長く止まる。`,'やけどでは、だれでも倒れる。毒だけなら、体力1で止まる。']],
  ['技と成長',['技は気力を使う。気力は毎ターン1戻る。茶色は武器の技、紫は覚えた技。','技は倒れても残る。つけられるのはアクティブ4つ、パッシブ3つ。付け替えは拠点か階段で。',`スキルは2種類。系統のスキルは、その系統(基本職と、そこからの派生職)でだけ覚えて使える。ほかの職業に変えても忘れず、戻ればまた使える。`,`共通スキルは、決まった職業でポイントを使うか、「技の巻物」で覚える。一度覚えれば、どの職業でも使え、Lvも同じ。${Object.values(CLS).map((c,i)=>`${c.n}は${Object.keys(SK).filter(k=>SK[k].h===Object.keys(CLS)[i]).map(k=>SK[k].n).join('、')}`).join('。')}。`,`スキルには、Lvとは別に熟練度がある。使うほど上がり、ずっと残る。熟練Lv2と3で、追加効果が1つずつつく。使う技は${MASU[1]}回と${MASU[2]}回。パッシブは、つけている間に効いた回数か、倒した敵の数で上がる。武器の技は、武器の熟練度Lv3とLv5で追加効果がつく。敵を止める追加効果は、中ボスと主には効かない。`,'レベルと、階ごとに選ぶ強化は、その冒険の間だけ。レベル5で派生職を選べる。','転職は「仲間と職業」で。お金と、前に決めたあとのクリア1回が必要。覚えた技は消えない。']],
  ['装備と道具',['色は白、緑、青、橙の順に珍しい。「?」は未鑑定で、使うか身につけると分かる。鑑定の粉は1つ、鑑定の巻物は全部を鑑定する。','呪われた装備は、その冒険の間は外せない。清めの巻物か倉庫で解ける。','装備は使うと傷み、0で壊れる。持ち帰れば倉庫で直せる。','敵が落とす物は種類ごとに決まっている。「記録」の図鑑で見られる。']],
- ['セーブ',['自動で、この端末のこのブラウザに残る。拠点の「セーブ」から、別の端末へ移す文字を書き出したり、読みこんだりできる。','iPhoneでは、しばらく開かないと消えることがある。ときどき書き出しておくと安心。']],
+ ['セーブ',['自動で、この端末のこのブラウザに残る。拠点の「セーブ」から、別の端末へ移す文字を書き出したり、読みこんだりできる。',...(window.CLOUD?['拠点の「セーブ」でログインすると、クラウドにも残り、別の端末でも同じ続きから遊べる。両方で別々に進めたときは、どちらを残すか選ぶ。']:[]),'iPhoneでは、しばらく開かないと消えることがある。ときどき書き出しておくと安心。']],
  ['拠点と危険度',['階段か帰り道の巻物で途中で帰ると、集めたお金と、手に入れた装備と宝箱が半分になる。拠点から持ってきた装備は残る。','5階ごとの「帰還のワープ」からなら、何も失わずに帰れる。倒れると、お金は半分、装備と宝箱はすべて失う。','10階ごとに中ボスが階段を守っている。中ボスと最後の主は宝箱を落とす。木、銅、銀、金、虹の順に良く、倉庫で開ける。','クリアすると危険度を上げられる。敵が強くなり、装備と経験値も良くなる。','お金は、敵を倒すか拾うと手に入る。敵の種類で額が決まり、深い階と難しい行き先の敵ほど多い。危険度の倍率は、ダンジョンから出た時に、持っているお金に掛かる。倒れたときと途中で帰ったときは、半分になった額に掛かる。']],
  ['キーボード(パソコン、タブレット)',['移動は矢印かWASD、斜めはQ・E・Z・C。調べるはスペース、待つはX。','技は1〜5、持ち物はI、技の一覧はK、忍び足はF。効かないときは、地図を1回クリックする。']]];
 function help(){sheet(`${head('遊び方')}<p class="s" style="margin-bottom:8px">${VER}</p><ul class="how"><li>行きたいマスをタップすると歩く。</li><li>敵のいるほうへ動くと攻撃する。</li><li>階段を探して下り、最後の階の主を倒す。</li></ul><p class="s">ほかのことは、遊んでいる間に少しずつヒントが出る。</p>${FAQ.map(([t,l])=>`<details><summary>${t}</summary><ul>${l.map(q=>`<li>${q}</li>`).join('')}</ul></details>`).join('')}${!G&&!S.run&&S.tut?'<button id="tb" style="width:100%;margin-top:14px">練習の洞をやり直す</button>':''}`);on('x',close);if($('tb'))on('tb',()=>{close();enter(1)})}
@@ -1464,7 +1465,7 @@ function home(){
  $('tip').innerHTML=`<canvas data-h="${a[0]||'mage'}"></canvas><span>${a[0]||S.run?.tut?CLS[a[0]||'mage'].a+'「':''}${advice()}${a[0]||S.run?.tut?'」':''}</span>`;
  const mark={dojo:!S.run&&j.sp?j.sp+'P':'',box:S.bx?.length?`宝箱${S.bx.length}`:S.stash.length||'',forge:!S.run&&Object.keys(UPS).some(k=>S.up[k]<5&&S.gold>=UPS[k].b*(S.up[k]+1))?'+':''};
  for(const v of YARD){const e=$(v.id),m=mark[v.id];e.innerHTML=`<span>${v.n}${m?`<i>${m}</i>`:''}</span>`;e.classList.toggle('new',!!m&&v.id!=='box');e.disabled=!!S.run||yet}
- icons($('camp'));poster()}
+ icons($('camp'));poster();if(CL){later(2000);if(cask)setTimeout(()=>{if(cask&&!$('camp').hidden&&$('veil').hidden)askCloud()})}}
 function enter(tut){
  const cls=S.set.main;if(!S.run&&(tut===1||!S.tut)||S.run?.tut&&!S.run.tv)tutRun();else
  if(S.run){G=S.run;const p=G.p;G.al=G.al||[];if(!p.cls){p.cls='mage';p.sk={bolt:1};p.cd={};G.pts=p.lv-1}if(p.sk)fit(p);G.bn=G.bn||{};if(p.sk){const o={sk:p.sk,on:p.on,sp:G.sp??(G.pts||0),adv:p.adv||''};S.job[p.cls]=o;o.tot=o.sp+Object.keys(o.sk).reduce((t,k)=>t+(fresh(p.cls).on.includes(k)||ADV[o.adv]?.sk===k?spent(k)-LEARN:spent(k)),0);for(const k of ['sk','on'])delete p[k];for(const k of ['sp','pts','ch'])delete G[k]}unite();p.adv=J().adv;if(p.ep==null)p.ep=epMax();if(G.t.length!==W*H){G.foes=[];build();log('地形が作り直された')}}else{
@@ -1812,6 +1813,104 @@ on('fold',()=>{S.fd=!folded();save();fold()});
 const sized=new ResizeObserver(()=>{if($('play').hidden)poster();else{fold();size();draw()}});sized.observe(document.body);sized.observe($('stage'));
 document.fonts?.load('16px YuMark','ユ').then(()=>draw(),()=>{});document.fonts?.ready.then(()=>draw());
 
+/* ===== ログイン(公開版だけ。build.py が window.CLOUD を入れたときに出る) =====
+   セーブを、ログインした人ごとに1つクラウドへ置く。この端末のセーブが元で、クラウドは写し。
+   CK に残す物: rt ログインの続き uid 人の番号 em メール ut 最後に合わせたクラウドの更新時刻 h そのときのセーブの確かめの数 p 送っている途中の確かめの数 */
+const CL=window.CLOUD,CK=KEY+'-login',CGO=CK+'-go',VNUM=+VER.match(/\d+/)[0];
+let cs='',cbusy=false,cagain=0,ctimer=0,cdue=0,cask=null,ctok=null;
+const meta=()=>{try{return JSON.parse(get(CK))||{}}catch{return{}}},setMeta=o=>o?put2(CK,JSON.stringify(o)):drop2(CK),signed=()=>!!CL&&!!meta().rt;
+const esc=t=>String(t).replace(/[<>&"'`]/g,c=>`&#${c.charCodeAt(0)};`),blank=()=>!S.named&&!S.run&&!S.tut,sig=()=>crc(JSON.stringify(S));
+const fail=(code,x)=>Object.assign(Error(x||code),{code});
+const URLS={idt:'https://identitytoolkit.googleapis.com/v1/accounts:',sts:'https://securetoken.googleapis.com/v1/token',fs:'https://firestore.googleapis.com/v1/',go:'https://accounts.google.com/o/oauth2/v2/auth',...CL?.urls};
+async function call(url,o={}){ // 通信1回。だめなときは code つきの例外になる
+ const a=new AbortController(),t=setTimeout(()=>a.abort(),10000);let r,j;
+ try{r=await fetch(url,{...o,signal:a.signal});j=await r.json().catch(()=>({}))}catch{throw fail('NET')}finally{clearTimeout(t)}
+ if(r.ok)return j;const e=j.error||{};throw Object.assign(fail(String(e.message||r.status).split(' ')[0],e.message),{http:r.status,why:e.status})}
+const idt=(m,b,h={})=>call(`${URLS.idt}${m}?key=${CL.key}`,{method:'POST',headers:{'content-type':'application/json',...h},body:JSON.stringify(b)});
+async function token(){ // 1時間で切れる通行証。切れていたら取り直す
+ const m=meta();if(ctok?.uid===m.uid&&ctok.till>Date.now()+6e4)return ctok.t;
+ try{const j=await call(`${URLS.sts}?key=${CL.key}`,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:m.rt})});
+  const n=meta();if(n.uid!==m.uid)throw fail('GONE');setMeta({...n,rt:j.refresh_token});ctok={uid:m.uid,t:j.id_token,till:Date.now()+j.expires_in*1e3};return ctok.t}
+ catch(e){throw /^(TOKEN_EXPIRED|USER_|INVALID_REFRESH)/.test(e.code)?fail('OUT'):e}}
+const DB=`projects/${CL?.project}/databases/(default)/documents`,path=()=>`${DB}/saves/${meta().uid}`;
+const doc=async t=>{try{const j=await call(URLS.fs+path(),{headers:{authorization:'Bearer '+t}}),f=j.fields;return{ut:j.updateTime,d:f.d.stringValue,h:f.h.stringValue,v:+f.v.integerValue}}catch(e){if(e.http===404)return null;throw e}};
+function later(ms=20000){if(!signed()||test||quiet)return;const d=Date.now()+ms;if(ctimer&&cdue<=d)return;clearTimeout(ctimer);cdue=d;ctimer=setTimeout(()=>{ctimer=0;sync()},ms)}
+async function sync(look){ // look クラウドの中身も見る。見ないときは、変わった分を送るだけ
+ if(!signed()||hold||test||quiet||noSave||cask)return;if(cbusy){cagain=look?2:cagain||1;return}
+ cbusy=true;const u=meta().uid;try{await sync1(look);if(!cask)cs='ok'}
+ catch(e){if(meta().uid===u){cs=e.code;if(cs==='OUT'||cs==='GONE'){setMeta({out:cs});ctok=null}else if(cs==='NET')later(6e4)}}
+ finally{cbusy=false;flag();if(cagain){const l=cagain>1;cagain=0;sync(l)}}}
+async function sync1(look){
+ const t=await token(),u=meta().uid,same=()=>meta().uid===u&&!hold&&!test;
+ for(let i=0;i<3;i++){let m=meta();
+  if(look||!m.ut){const d=await doc(t);if(!same())return;m=meta();
+   if(!d&&m.ut)throw fail('GONE'); // 別の端末で、クラウドのデータを消した
+   if(d){if(d.v>VNUM)throw fail('OLD');
+    if(blank())return take(d);
+    if(d.ut!==m.ut){const c=sig();if(d.h===c||d.h===m.p)setMeta({...m,ut:d.ut,h:d.h,p:undefined}); // 送れていたのに、返事だけ届かなかった分
+     else if(m.ut&&m.h===c)return take(d);else return ask2(d)}}}
+  if(blank()||sig()===meta().h)return;
+  const q=packS(),c=sig();m=meta();setMeta({...m,p:c});const body=JSON.stringify({writes:[{update:{name:path(),fields:{d:{stringValue:await q},h:{stringValue:c},v:{integerValue:String(VNUM)}}},currentDocument:m.ut?{updateTime:m.ut}:{exists:false}}]});if(!same())return;
+  try{const j=await call(`${URLS.fs}${DB}:commit`,{method:'POST',keepalive:body.length<6e4,headers:{authorization:'Bearer '+t,'content-type':'application/json'},body});
+   if(same())setMeta({...meta(),ut:j.writeResults[0].updateTime,h:c,p:undefined});return}
+  catch(e){if(!/^(FAILED_PRECONDITION|ALREADY_EXISTS|NOT_FOUND|ABORTED)$/.test(e.why))throw e;look=true}} // ほかの端末が先に保存していた
+ throw fail('BUSY')}
+async function take(d,sure){ // クラウドのセーブに替える。今のセーブは控えに残す
+ const c=sig();let s;try{s=await unpack(d.d)}catch{throw fail('BAD')}
+ if(!sure&&c!==sig())return ask2(d);const was=S,t=JSON.stringify(S),b=blank();
+ try{adopt(s);G=null;home()}catch{S=was;G=null;home();throw fail('BAD')}
+ if(!b)put2(BACK,t);cask=null;save();setMeta({...meta(),ut:d.ut,h:sig(),p:undefined});
+ sheet(`<h2>続きを読みこんだ</h2><p class="pv">クラウドのセーブ<b>${sum(S)}</b></p>${b?'':'<p class="s">この端末に前にあったセーブは、「セーブ」の控えに残っている。</p>'}<button id="ck" class="main big">続ける</button>`);on('ck',resume)}
+function ask2(d){cask=d;flag();if(!$('camp').hidden&&($('veil').hidden||$('cwait')))askCloud()}
+async function askCloud(){ // 両方で進んでいた。どちらを残すか聞く
+ const d=cask,more=s=>sum(s)+(s.run?.p?`、レベル${s.run.p.lv}、${s.run.turn||0}ターン目`:'');let s=null;try{s=await unpack(d.d)}catch{}if(cask!==d)return;
+ sheet(`<h2>どちらの続きを残す?</h2><p>この端末とクラウドに、ちがう続きがある。選ばなかった方は、この端末の控えに残る。</p><p class="pv">クラウド(${new Date(d.ut).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}に保存)<b>${s?more(s):'読めないセーブ'}</b></p><p class="pv">この端末<b>${more(S)}</b></p><div class="acts"><button id="cl">この端末の続き</button><button id="cr" class="main" ${s?'':'disabled'}>クラウドの続き</button></div>`);
+ on('cr',()=>take(d,1).then(()=>{cs='ok';flag()},()=>{cs='BAD';flag();saves('クラウドのセーブを読めなかった。今のセーブは、そのまま残っている。')}));
+ on('cl',()=>{if(s)put2(BACK,JSON.stringify(s));cask=null;setMeta({...meta(),ut:d.ut,h:'',p:undefined});resume();sync()})}
+const CMSG={NET:'通信できない。つながると、自動で送る',OLD:'クラウドのセーブは、もっと新しい版の物。ページを開き直すと合わせられる',BAD:'クラウドのセーブを読めなかった',OUT:'ログインが切れた。もう一度ログインすると、続きを合わせられる',GONE:'クラウドのデータが消されたので、ログアウトした。この端末のセーブは残っている',PERMISSION_DENIED:'クラウドの設定で断られた'};
+const state=()=>cask?'どちらの続きを残すか、まだ決めていない':cbusy?'合わせている':cs&&cs!=='ok'?CMSG[cs]||`合わせられなかった(${esc(cs)})`:sig()===meta().h?'クラウドに保存した':'まだ送っていない分がある(自動で送る)';
+function flag(){if(!CL)return;$('svh').textContent='セーブ'+(cask||meta().out||cs&&!['ok','NET'].includes(cs)?'(!)':'');if($('cst'))$('cst').textContent=state()}
+// ログインのしかた
+const EMSG={EMAIL_EXISTS:'このメールは、もう登録されている。「ログイン」を押すか、Googleでログインする',INVALID_LOGIN_CREDENTIALS:'メールかパスワードがちがう。はじめてなら「はじめて登録する」を押す',INVALID_EMAIL:'メールの形がちがう',WEAK_PASSWORD:'パスワードは6文字以上にする',PASSWORD_DOES_NOT_MEET_REQUIREMENTS:'もっと長いパスワードにする',TOO_MANY_ATTEMPTS_TRY_LATER:'何度も失敗したので、しばらく待ってから試す',USER_DISABLED:'このログインは止められている',OPERATION_NOT_ALLOWED:'このログイン方法は、まだ使えない',NET:'通信できない。電波を確かめて、もう一度試す'};
+EMSG.EMAIL_NOT_FOUND=EMSG.INVALID_PASSWORD=EMSG.INVALID_LOGIN_CREDENTIALS;const emsg=e=>EMSG[e.code]||`ログインできなかった(${esc(e.code||e.message)})`;
+async function signin(j){ctok={uid:j.localId,t:j.idToken,till:Date.now()+j.expiresIn*1e3};cask=null;cs='';if(!setMeta({rt:j.refreshToken,uid:j.localId,em:j.email||''}))throw fail('SAVE');
+ sheet('<div id="cwait"><h2>続きを確かめている</h2></div>');await sync(true);if($('cwait'))saves(cs==='ok'?'ログインした。これからは、自動でクラウドにも保存する。':'ログインした。'+(CMSG[cs]||'')+'。')}
+async function google(){ // Googleの画面へ移り、終わると同じページに戻ってくる
+ if(/\bLine\/|FBA[NV]|Instagram|Twitter/i.test(navigator.userAgent))return saves('アプリの中で開いた画面では、Googleのログインが使えない。SafariかChromeで開くか、メールでログインする。');
+ const r=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(n=>n.toString(16).padStart(2,'0')).join(''),st=r(),no=r();save();
+ if(!put2(CGO,JSON.stringify({st,no,at:Date.now()})))return saves(WARN);
+ location.assign(`${URLS.go}?${new URLSearchParams({client_id:CL.client,redirect_uri:CL.at,response_type:'id_token',scope:'openid email',prompt:'select_account',state:st,nonce:await sha(no)})}`)}
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(n=>n.toString(16).padStart(2,'0')).join('');
+async function back2(h){ // Googleから戻ってきた
+ let g;try{g=JSON.parse(get(CGO))}catch{}drop2(CGO);
+ if(h.get('error'))return h.get('error')==='access_denied'?resume():saves(`Googleでログインできなかった(${esc(h.get('error'))})。`);
+ if(!g||g.st!==h.get('state')||Date.now()-g.at>9e5)return saves('Googleのログインを、この画面では受け取れなかった。もう一度試すか、メールでログインする。ホーム画面のアイコンで遊んでいる人は、そのアイコンから開き直して試す。');
+ sheet('<div id="cwait"><h2>ログインしている</h2></div>');
+ try{const t=h.get('id_token'),p=JSON.parse(new TextDecoder().decode(un64(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))));if(p.nonce!==await sha(g.no))throw fail('NONCE');
+  await signin(await idt('signInWithIdp',{postBody:new URLSearchParams({id_token:t,providerId:'google.com',nonce:g.no}).toString(),requestUri:CL.at,returnSecureToken:true}))}
+ catch(e){saves(emsg(e)+'。')}}
+function mail(){
+ sheet(`${head('メールでログイン')}<form id="mlf"><label class="nmr"><span style="width:5.2em">メール</span><input id="mle" type="email" autocomplete="username" autocapitalize="off" required></label><label class="nmr"><span style="width:5.2em">パスワード</span><input id="mlp" type="password" autocomplete="current-password" minlength="6"></label><p class="s" id="mlm" role="status">パスワードは6文字以上。ほかのサイトと同じ物は使わない。</p><div class="acts"><button type="button" id="mln">はじめて登録する</button><button class="main" id="mll">ログイン</button></div></form><button id="mlr" style="width:100%;margin-top:10px">パスワードを忘れた</button>`);
+ on('x',()=>saves());let busy=false;const go=async f=>{const e=$('mle'),say=t=>{if($('mlm'))$('mlm').textContent=t};if(busy)return;if(!e.checkValidity())return say('メールを正しく入れる。');busy=true;say('通信している。');try{await f(e.value.trim(),$('mlp').value,say)}catch(x){say(emsg(x)+'。')}busy=false};
+ const by=m=>(email,password,say)=>password.length<6?say('パスワードは6文字以上にする。'):idt(m,{email,password,returnSecureToken:true}).then(signin);
+ $('mlf').onsubmit=e=>{e.preventDefault();go(by('signInWithPassword'))};on('mln',()=>go(by('signUp')));
+ on('mlr',()=>go(async(email,_,say)=>{await idt('sendOobCode',{requestType:'PASSWORD_RESET',email},{'x-firebase-locale':'ja'});say('登録があれば、パスワードを決め直すメールが届く。迷惑メールも確かめる。')}))}
+async function logout(){if(!cask)await sync();const l=!cask&&sig()!==meta().h;setMeta(null);ctok=cask=null;cs='';flag();saves('ログアウトした。この端末のセーブは、そのまま残っている。'+(l?'最後に進んだ分は、クラウドに送れていない。':''))}
+function wipe(){
+ sheet(`<h2>クラウドのデータを消す?</h2><p>クラウドのセーブと、ログインの登録(メール)を消す。元には戻せない。この端末のセーブは残る。</p><div class="acts"><button id="x">やめる</button><button id="cwy" class="main">消す</button></div><p class="s" id="cwm" role="status"></p>`);on('x',()=>saves());
+ on('cwy',async()=>{$('cwy').disabled=true;const m=meta();try{const t=await token();setMeta({...m,rt:''});await call(`${URLS.fs}${DB}/saves/${m.uid}`,{method:'DELETE',headers:{authorization:'Bearer '+t}});let ok=true;try{await idt('delete',{idToken:t})}catch{ok=false}
+   setMeta(null);ctok=cask=null;cs='';flag();saves(ok?'クラウドのデータを消した。':'クラウドのセーブは消した。ログインの登録も消すには、もう一度ログインして、すぐに同じ操作をする。')}
+  catch(e){setMeta(m);if($('cwm')){$('cwm').textContent=(CMSG[e.code]||'消せなかった')+'。';$('cwy').disabled=false}}})}
+const cloudUI=()=>!CL?'':signed()?`<h3>ログイン</h3><p class="pv">ログイン中<b>${esc(meta().em||'Google')}</b><small id="cst" role="status">${state()}</small></p><div class="acts"><button id="cn">${cask?'どちらを残すか選ぶ':'今すぐ合わせる'}</button><button id="co">ログアウト</button></div><button id="cw" style="width:100%;margin-top:8px">クラウドのデータを消す</button>`
+ :`<h3>ログイン</h3>${meta().out?`<p class="pv">${CMSG[meta().out]}。</p>`:''}<p class="s">ログインすると、スマホでもパソコンでも、同じ続きから遊べる。しなくても、今までどおり遊べる。</p>${noSave?`<p class="s">${WARN}ログインもできない。</p>`:'<button id="cg" class="main" style="width:100%">Googleでログイン</button><button id="cm" style="width:100%;margin:8px 0">メールでログイン</button><p class="s">クラウドに残るのは、メールとセーブだけ。どちらも、いつでも消せる。</p>'}`;
+function cloudOn(){if($('cg')){on('cg',google);on('cm',mail)}if($('co')){on('co',logout);on('cw',wipe);on('cn',()=>{if(cask)return askCloud();sync(true);flag()})}}
+async function cboot(){ // 開いたとき: ほかの端末で進んだ分がないか、先に確かめる
+ if(!CL||test)return;const h=new URLSearchParams(location.hash.slice(1));if(h.has('state')&&(h.has('id_token')||h.has('error'))){window.history.replaceState(null,'',location.pathname+location.search);if(!hold)return back2(h)}
+ flag();if(!signed()||hold||noSave)return;
+ sheet('<div id="cwait"><h2>続きを確かめている</h2><p>ほかの端末で進んだ分がないか、クラウドを見ている。</p><button id="cx" style="width:100%">待たずに始める</button></div>');on('cx',resume);
+ await Promise.race([sync(true),new Promise(r=>setTimeout(r,6000))]);if($('cwait')&&!$('veil').hidden)resume()}
+if(CL){document.addEventListener('visibilitychange',()=>sync(!document.hidden));addEventListener('online',()=>sync(true))}
+
 /* ===== 起動 ===== */
 function adopt(s){ // セーブを読みこみ、前の版の物は今の形に直す。直せないときは例外になる
  if(!s||typeof s!=='object'||Array.isArray(s))throw Error('形がちがう');
@@ -1834,12 +1933,12 @@ const sum=s=>`${s.name||'トモ'}、${s.gold||0}G、${s.run?`${STG[s.run.stage]?
 const report=()=>{const g=S.run;return[`ともしびの回廊 ${VER}`,`画面 ${innerWidth}×${innerHeight}`,navigator.userAgent,`職業 ${job(J(S.set.main).adv||S.set.main)}、危険度${S.tier}${noSave?'、保存できない':''}`,g?`${STG[g.stage]?.n||'練習の洞'} ${g.floor}階、Lv${g.p.lv}、体力${g.p.hp}、${g.turn}ターン目`:'拠点',...(g?.log||[]).slice(-8).map(t=>'・'+t.replace(/<[^>]*>/g,'')),...errs.map(e=>'エラー: '+e)].join('\n')};
 function saves(note=''){ // セーブの画面
  const bk=get(BACK);let old='';try{old=bk&&sum(JSON.parse(bk))}catch{}
- sheet(`${head('セーブ')}${note?`<p class="pv" role="status">${note}</p>`:''}<p>${noSave?'<b>この端末では保存されていない。</b>画面を閉じると消える。ブラウザのプライベートモードを切るか、別のブラウザで開く。続きを残すには、下の「書き出す」で文字をコピーしておく。':'セーブは、自動でこの端末のこのブラウザに残る。別の端末や、別のページには引き継がれない。移すときは、書き出した文字を、移す先で読みこむ。'}</p><p class="pv">今のセーブ<b>${sum(S)}</b></p>
- <h3>書き出す</h3><button id="sx" class="main" style="width:100%">書き出す文字を作ってコピーする</button><textarea id="sxt" class="svt" readonly hidden aria-label="書き出した文字"></textarea><p class="s" id="sxm" role="status"></p>
+ sheet(`${head('セーブ')}${note?`<p class="pv" role="status">${note}</p>`:''}<p>${noSave?'<b>この端末では保存されていない。</b>画面を閉じると消える。ブラウザのプライベートモードを切るか、別のブラウザで開く。続きを残すには、下の「書き出す」で文字をコピーしておく。':`セーブは、自動でこの端末のこのブラウザに残る。${signed()?'ログイン中は、クラウドにも残る。':`別の端末や、別のページには引き継がれない。移すときは、${CL?'ログインするか、':''}書き出した文字を、移す先で読みこむ。`}`}</p><p class="pv">今のセーブ<b>${sum(S)}</b></p>
+ ${cloudUI()}<h3>書き出す</h3><button id="sx" class="main" style="width:100%">書き出す文字を作ってコピーする</button><textarea id="sxt" class="svt" readonly hidden aria-label="書き出した文字"></textarea><p class="s" id="sxm" role="status"></p>
  <h3>読みこむ</h3><textarea id="sit" class="svt" placeholder="書き出した文字を、ここに貼る" aria-label="読みこむ文字"></textarea><p class="s" id="sim" role="status">今のセーブは控えに残り、1回前まで戻せる。</p><button id="si" style="width:100%">貼った文字を確かめる</button>
  ${old?`<h3>控え</h3><p class="s">最後に読みこむ前のセーブ: ${old}</p><button id="sb" style="width:100%">控えに戻す</button>`:''}
  <h3>感想や不具合を伝える</h3><p class="s">版の番号、画面の大きさ、ブラウザの種類、今いる場所、直前の記録をコピーする。名前は、直前の記録に入ることがある。</p><button id="sr" style="width:100%">状況をコピーする</button><textarea id="srt" class="svt" readonly hidden aria-label="状況"></textarea><p class="s" id="srm" role="status"></p>`);
- on('x',close);const out=async(t,area,msg,ok)=>{const e=$(area);if(!e)return;e.hidden=false;e.value=t;const c=await copy(t,e);if($(msg))$(msg).textContent=c?ok:'コピーできなかった。上の文字を長押しし、すべて選んでコピーする。'};
+ on('x',resume);cloudOn();const out=async(t,area,msg,ok)=>{const e=$(area);if(!e)return;e.hidden=false;e.value=t;const c=await copy(t,e);if($(msg))$(msg).textContent=c?ok:'コピーできなかった。上の文字を長押しし、すべて選んでコピーする。'};
  on('sx',async()=>out(await packS(),'sxt','sxm','コピーした。メモなどに貼って残し、移す先の「読みこむ」に貼る。'));
  on('sr',()=>out(report(),'srt','srm','コピーした。'));
  on('si',async()=>{let s;try{s=await unpack($('sit').value)}catch(e){if($('sim'))$('sim').textContent=e.message+'。今のセーブは、そのまま残っている。';return}
@@ -1857,7 +1956,7 @@ addEventListener('storage',e=>{ // 別のタブが保存した。こちらの保
 function broken(raw){ // 読めないセーブがあった。中身は消さずに残し、選ぶまで保存しない
  hold='broken';let good=null;try{const g=JSON.parse(get(GOOD));if(g&&typeof g==='object'&&g.set)good=g}catch{}
  home();sheet(`<h2>セーブを読めなかった</h2><p>この端末のセーブが壊れていて、続きから始められない。壊れた中身は、消さずに残してある。</p>${good?`<p class="pv">前に開いたときの控え<b>${sum(good)}</b></p>`:''}<div class="acts">${good?'<button id="bg" class="main">控えから続ける</button>':''}<button id="bn">最初から始める</button></div><button id="bc" style="width:100%;margin-top:10px">壊れた中身をコピーする</button><textarea id="bct" class="svt" readonly hidden></textarea><p class="s" id="bcm" role="status">前に書き出した文字があれば、最初から始めたあと、拠点の「セーブ」で読みこめる。</p>`);
- const go=()=>{hold='';save();resume()};if(good)on('bg',()=>{try{adopt(good)}catch{S=JSON.parse(S0);$('bcm').textContent='控えも読めなかった。';$('bg').disabled=true;return}go()});on('bn',go);
+ const go=()=>{hold='';save();resume();cboot()};if(good)on('bg',()=>{try{adopt(good)}catch{S=JSON.parse(S0);$('bcm').textContent='控えも読めなかった。';$('bg').disabled=true;return}go()});on('bn',go);
  on('bc',async()=>{const e=$('bct');e.hidden=false;e.value=raw;const c=await copy(raw,e);if($('bcm'))$('bcm').textContent=c?'コピーした。':'コピーできなかった。上の文字を長押しし、すべて選んでコピーする。'})}
 function start(d){let raw=null;
  if(!put2(KEY+'-t','1'))noSave=true;else drop2(KEY+'-t');badge();
@@ -1866,8 +1965,8 @@ function start(d){let raw=null;
  if(document.querySelector('meta[name=test-page]')){S.named=1;S.tut=2;home();return testRun()}
  if(d?.playing&&S.run)enter();else{home();if(S.run);else if(!S.named)names();else if(S.tut===1)choose()}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S:test||S,playing:!test&&!$('play').hidden}));
-if(hot?.ready)hot.ready(start);else start(hot?.data);
+if(hot?.ready)hot.ready(start);else{start(hot?.data);cboot()}
 // 動作確認用
-window.dungeon={spr,packS,unpack,saves,save,report,get hold(){return hold},get noSave(){return noSave},sensed,HIDE,SENSE_R,EX,LOCK,TELL,unlock,pickGo,lockP,lockT,know,SM,uv,adept,useUp,uses,stepsOf,BT,ambush,refHp,notice,CHEST,crate,openBox,unite,comT,lvOf,needP,isC,kin,WAS,coins,COIN,settle2,build,SHOP,shopAt,ask,stock,shop,goods,fine,soak,facing2,vr,glow,look4:1,senses,doze,face8,foe,ignite,wash,ails,AIL,springs,hit:f=>hit(f,99),stay,settle,flow,get mapBox(){return{T,cam,vw,vh}},get test(){return test},advice,hint,get tip(){return tipOn},choose,change,jobWhy,lesson,names,TIPS,help,me,history,stats,versus,plus,price,LOOT,rate,spoil,busy,travel,aimWalk,bag,skills,stairs,ring,dur,dmax,fixc,wear,CU,MASK,LOOK,stuck,unk,nm,tell,find,masks,curse,hid,icons,armor,PART,FAR,AF,UQ,ART,FULL,get S(){return S},get G(){return G},enter,step,end,use,cast,epMax,alerted,cool,J,WPN,ml,acts,worn,BN,deal,bless,redo,fresh,skill,mine,raise,cost,rk,kn,SK,classes,places,forge,record,slot,worth,gear,stash,down,dist,sees,can,at,atk,maxHp,I,D8,ITEMS,FOES,quiet:v=>quiet=v,aim:v=>aim=v,draw,home,STG,CLS,ADV,ripe,promote,learn,ACT,PAS,maxAl:alMax,danger};
+window.dungeon={sync,spr,packS,unpack,saves,save,report,get hold(){return hold},get noSave(){return noSave},sensed,HIDE,SENSE_R,EX,LOCK,TELL,unlock,pickGo,lockP,lockT,know,SM,uv,adept,useUp,uses,stepsOf,BT,ambush,refHp,notice,CHEST,crate,openBox,unite,comT,lvOf,needP,isC,kin,WAS,coins,COIN,settle2,build,SHOP,shopAt,ask,stock,shop,goods,fine,soak,facing2,vr,glow,look4:1,senses,doze,face8,foe,ignite,wash,ails,AIL,springs,hit:f=>hit(f,99),stay,settle,flow,get mapBox(){return{T,cam,vw,vh}},get test(){return test},advice,hint,get tip(){return tipOn},choose,change,jobWhy,lesson,names,TIPS,help,me,history,stats,versus,plus,price,LOOT,rate,spoil,busy,travel,aimWalk,bag,skills,stairs,ring,dur,dmax,fixc,wear,CU,MASK,LOOK,stuck,unk,nm,tell,find,masks,curse,hid,icons,armor,PART,FAR,AF,UQ,ART,FULL,get S(){return S},get G(){return G},enter,step,end,use,cast,epMax,alerted,cool,J,WPN,ml,acts,worn,BN,deal,bless,redo,fresh,skill,mine,raise,cost,rk,kn,SK,classes,places,forge,record,slot,worth,gear,stash,down,dist,sees,can,at,atk,maxHp,I,D8,ITEMS,FOES,quiet:v=>quiet=v,aim:v=>aim=v,draw,home,STG,CLS,ADV,ripe,promote,learn,ACT,PAS,maxAl:alMax,danger};
 }
 </script></body></html>
