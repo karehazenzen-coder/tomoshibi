@@ -472,7 +472,7 @@ const BN={
 const UPS={hp:{n:'体力づくり',d:'最大体力が5増える',b:50},atk:{n:'腕みがき',d:'攻撃が1増える',b:70},kit:{n:'杖の手入れ',d:'冒険の始めに持っている杖を、1回多く振れる',b:60}};
 
 /* ===== 状態 ===== */
-const VER='版46(12月27日)',KEY='tomoshibi-1',$=i=>document.getElementById(i);
+const VER='版47(12月27日)',KEY='tomoshibi-1',$=i=>document.getElementById(i);
 const gp=n=>`<span class="gp">${n}<b>G</b></span>`; // お金の書き方はこれだけを使う
 const R=n=>Math.floor(Math.random()*n),pick=a=>a[R(a.length)],I=(x,y)=>y*W+x,cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 const D8=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
@@ -1257,7 +1257,7 @@ function giveup(){ // 冒険の途中でやめる
  on('x',close);on('qy',()=>{close();if(S.run.tut){S.run=null;save();return home()}G=S.run;G.over='dead';G.quit=1;finish()})}
 function names(back){ // 自分と仲間の名前。はじめて開いたときは、決めるまで閉じない
  const first=!S.named,l=[['me',me(),S.tut<2?'novice':J(S.set.main).adv||S.set.main,'自分'],...Object.keys(CLS).map(k=>[k,CLS[k].a,k,CLS[k].n])],leave=()=>{close();if(back)back();else home()};
- sheet(`${first?'<h2>名前を決めよう</h2><p>あとから、拠点の「名前」でいつでも変えられる。</p>'+(noSave?`<p class="pv">${WARN}</p>`:''):head('名前')}<form id="nmf">${l.map(([k,v,h,t],i)=>`${i===1?'<h3>仲間の名前</h3>':''}<label class="nmr"><canvas data-h="${h}"></canvas><span>${t}</span><input data-nm="${k}" value="${first&&k==='me'&&!S.name?'':v}" placeholder="${k==='me'?'トモ':NAME0[k]}" maxlength="12" autocomplete="off" enterkeyhint="done"></label>`).join('')}<p class="s" id="nmm" role="status">6文字まで。空のままなら、うすい字の名前になる。</p><button class="main big" style="margin-top:10px">${first?'この名前で始める':'この名前にする'}</button></form>${first?`<button id="nml" style="width:100%;margin-top:10px">${window.CLOUD?'ログインか、':''}前のセーブを読みこむ</button>`:''}`);if(first)on('nml',()=>saves());
+ sheet(`${first?'<h2>名前を決めよう</h2><p>あとから、拠点の「名前」でいつでも変えられる。</p>'+(noSave?`<p class="pv">${WARN}</p>`:''):head('名前')}<form id="nmf">${l.map(([k,v,h,t],i)=>`${i===1?'<h3>仲間の名前</h3>':''}<label class="nmr"><canvas data-h="${h}"></canvas><span>${t}</span><input data-nm="${k}" value="${first&&k==='me'&&!S.name?'':v}" placeholder="${k==='me'?'トモ':NAME0[k]}" maxlength="12" autocomplete="off" enterkeyhint="done"></label>`).join('')}<p class="s" id="nmm" role="status">6文字まで。空のままなら、うすい字の名前になる。</p><button class="main big" style="margin-top:10px">${first?'この名前で始める':'この名前にする'}</button></form>${first&&CL?'<button id="nml" style="width:100%;margin-top:10px">ログインして続きから遊ぶ</button>':''}`);if(first&&CL)on('nml',()=>saves());
  if(!first)on('x',leave);
  $('nmf').onsubmit=e=>{e.preventDefault();const o={};for(const q of $('nmf').querySelectorAll('input')){const t=[...q.value.replace(/[<>&"'`\\]/g,'').trim()];if(t.length>6){$('nmm').textContent=`「${t.join('')}」は長すぎる。6文字までにしてください。`;return q.focus()}o[q.dataset.nm]=t.join('')||q.placeholder}
   const v=Object.values(o),d=v.find((n,i)=>v.indexOf(n)!==i);if(d){$('nmm').textContent=`「${d}」が2人いる。ちがう名前にしてください。`;return}
@@ -1389,7 +1389,7 @@ const FAQ=[['動きと罠',['自分が1回動くと、敵も1回動く。止ま�
  ['やけどと水',[`やけどの間は、毎ターン最大体力の${AIL.fi.rate}%が減る。${AIL.fi.min}ターンは必ず続き、そのあとは毎ターン1/2の確率で消える。自分、仲間、敵のどれも同じ。`,`溶岩でついた「ひどいやけど」は、毎ターン${AIL.fi.high}%が減る。中ボスと主には、減る量が1/4になる。`,'浅い水に入るか、水の杖か「水の輪」の水がかかると、すぐ消える。水の中にいれば、やけどしない。',`水に入るか水がかかると「濡れ」になり、水から出ても${AIL.wt.min}ターン続く。濡れている間は、やけどを1回防いで乾く。代わりに凍りやすく、凍る時間も長い。敵も同じなので、水をかけてから凍らせると長く止まる。`,'やけどでは、だれでも倒れる。毒だけなら、体力1で止まる。']],
  ['技と成長',['技は気力を使う。気力は毎ターン1戻る。茶色は武器の技、紫は覚えた技。','技は倒れても残る。つけられるのはアクティブ4つ、パッシブ3つ。付け替えは拠点か階段で。',`スキルは2種類。系統のスキルは、その系統(基本職と、そこからの派生職)でだけ覚えて使える。ほかの職業に変えても忘れず、戻ればまた使える。`,`共通スキルは、決まった職業でポイントを使うか、「技の巻物」で覚える。一度覚えれば、どの職業でも使え、Lvも同じ。${Object.values(CLS).map((c,i)=>`${c.n}は${Object.keys(SK).filter(k=>SK[k].h===Object.keys(CLS)[i]).map(k=>SK[k].n).join('、')}`).join('。')}。`,`スキルには、Lvとは別に熟練度がある。使うほど上がり、ずっと残る。熟練Lv2と3で、追加効果が1つずつつく。使う技は${MASU[1]}回と${MASU[2]}回。パッシブは、つけている間に効いた回数か、倒した敵の数で上がる。武器の技は、武器の熟練度Lv3とLv5で追加効果がつく。敵を止める追加効果は、中ボスと主には効かない。`,'レベルと、階ごとに選ぶ強化は、その冒険の間だけ。レベル5で派生職を選べる。','転職は「仲間と職業」で。お金と、前に決めたあとのクリア1回が必要。覚えた技は消えない。']],
  ['装備と道具',['色は白、緑、青、橙の順に珍しい。「?」は未鑑定で、使うか身につけると分かる。鑑定の粉は1つ、鑑定の巻物は全部を鑑定する。','呪われた装備は、その冒険の間は外せない。清めの巻物か倉庫で解ける。','装備は使うと傷み、0で壊れる。持ち帰れば倉庫で直せる。','敵が落とす物は種類ごとに決まっている。「記録」の図鑑で見られる。']],
- ['セーブ',['自動で、この端末のこのブラウザに残る。拠点の「セーブ」から、別の端末へ移す文字を書き出したり、読みこんだりできる。',...(window.CLOUD?['ログインするまではお試しで、どこか1つをクリアするまで遊べる。拠点の「セーブ」でログインすると、クラウドにも残り、別の端末でも同じ続きから遊べる。両方で別々に進めたときは、どちらを残すか選ぶ。']:[]),'iPhoneでは、しばらく開かないと消えることがある。ときどき書き出しておくと安心。']],
+ ['セーブ',['自動で、この端末のこのブラウザに残る。',...(window.CLOUD?['ログインするまではお試しで、どこか1つをクリアするまで遊べる。拠点の「セーブ」でログインすると、クラウドにも残り、別の端末でも同じ続きから遊べる。両方で別々に進めたときは、どちらを残すか選ぶ。']:[]),'iPhoneでは、しばらく開かないと消えることがある。'+(window.CLOUD?'ログインしておくと安心。':'ホーム画面に追加しておくと、消えにくい。')]],
  ['拠点と危険度',['階段か帰り道の巻物で途中で帰ると、集めたお金と、手に入れた装備と宝箱が半分になる。拠点から持ってきた装備は残る。','5階ごとの「帰還のワープ」からなら、何も失わずに帰れる。倒れると、お金は半分、装備と宝箱はすべて失う。','10階ごとに中ボスが階段を守っている。中ボスと最後の主は宝箱を落とす。木、銅、銀、金、虹の順に良く、倉庫で開ける。','クリアすると危険度を上げられる。敵が強くなり、装備と経験値も良くなる。','お金は、敵を倒すか拾うと手に入る。敵の種類で額が決まり、深い階と難しい行き先の敵ほど多い。危険度の倍率は、ダンジョンから出た時に、持っているお金に掛かる。倒れたときと途中で帰ったときは、半分になった額に掛かる。']],
  ['キーボード(パソコン、タブレット)',['移動は矢印かWASD、斜めはQ・E・Z・C。調べるはスペース、待つはX。','技は1〜5、持ち物はI、技の一覧はK、忍び足はF。効かないときは、地図を1回クリックする。']]];
 function help(){sheet(`${head('遊び方')}<p class="s" style="margin-bottom:8px">${VER}</p><ul class="how"><li>行きたいマスをタップすると歩く。</li><li>敵のいるほうへ動くと攻撃する。</li><li>階段を探して下り、最後の階の主を倒す。</li></ul><p class="s">ほかのことは、遊んでいる間に少しずつヒントが出る。</p>${FAQ.map(([t,l])=>`<details><summary>${t}</summary><ul>${l.map(q=>`<li>${q}</li>`).join('')}</ul></details>`).join('')}${!G&&!S.run&&S.tut?'<button id="tb" style="width:100%;margin-top:14px">練習の洞をやり直す</button>':''}`);on('x',close);if($('tb'))on('tb',()=>{close();enter(1)})}
@@ -1931,10 +1931,10 @@ function adopt(s){ // セーブを読みこみ、前の版の物は今の形に�
  if(S.name&&S.name!=='トモ')S.named=1} // もう自分で決めた人には聞かない
 function crc(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return(h>>>0).toString(36)}
 const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t)},un64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),pipe=async(u,x)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(x)).arrayBuffer());
-async function packS(){ // 書き出し用の文字: TOMO1.縮めたか.中身.確かめの数
+async function packS(){ // クラウドに送る文字: TOMO1.縮めたか.中身.確かめの数
  const u=new TextEncoder().encode(JSON.stringify(S));let m='B',o=u;try{o=await pipe(u,new CompressionStream('deflate-raw'));m='Z'}catch{}const d=b64(o);return`TOMO1.${m}.${d}.${crc(d)}`}
 async function unpack(x){ // 読めないときは、理由を文で投げる
- const q=x.replace(/\s+/g,'').split('.');if(q[0]!=='TOMO1')throw Error('このゲームのセーブの文字ではない。「TOMO1」から最後までを貼る');if(q.length!==4||crc(q[2])!==q[3])throw Error('文字が途中で切れているか、変わっている。もう一度、全部をコピーする');
+ const q=x.replace(/\s+/g,'').split('.');if(q[0]!=='TOMO1')throw Error('このゲームのセーブではない');if(q.length!==4||crc(q[2])!==q[3])throw Error('セーブが途中で切れているか、変わっている');
  let s;try{let u=un64(q[2]);if(q[1]==='Z')u=await pipe(u,new DecompressionStream('deflate-raw'));s=JSON.parse(new TextDecoder().decode(u))}catch{throw Error('このブラウザでは読みこめなかった')}
  if(s?.run){s.run.log=[];s.run.hist=[]}const safe=o=>typeof o==='string'?!/[<>&"'`\\]/.test(o):!o||typeof o!=='object'||Object.entries(o).every(([k,v])=>safe(k)&&safe(v));if(!safe(s))throw Error('使えない文字が入っている');return s}
 async function copy(t,area){try{await navigator.clipboard.writeText(t);return true}catch{}try{const e=area||document.body.appendChild(Object.assign(document.createElement('textarea'),{value:t}));e.focus();e.select();e.setSelectionRange(0,t.length);const ok=document.execCommand('copy');if(!area)e.remove();return ok}catch{return false}}
@@ -1942,16 +1942,11 @@ const sum=s=>`${s.name||'トモ'}、${s.gold||0}G、${s.run?`${STG[s.run.stage]?
 const report=()=>{const g=S.run;return[`ともしびの回廊 ${VER}`,`画面 ${innerWidth}×${innerHeight}`,navigator.userAgent,`職業 ${job(J(S.set.main).adv||S.set.main)}、危険度${S.tier}${noSave?'、保存できない':''}`,g?`${STG[g.stage]?.n||'練習の洞'} ${g.floor}階、Lv${g.p.lv}、体力${g.p.hp}、${g.turn}ターン目`:'拠点',...(g?.log||[]).slice(-8).map(t=>'・'+t.replace(/<[^>]*>/g,'')),...errs.map(e=>'エラー: '+e)].join('\n')};
 function saves(note=''){ // セーブの画面
  const bk=get(BACK);let old='';try{old=bk&&sum(JSON.parse(bk))}catch{}
- sheet(`${head('セーブ')}${note?`<p class="pv" role="status">${note}</p>`:''}<p>${noSave?'<b>この端末では保存されていない。</b>画面を閉じると消える。ブラウザのプライベートモードを切るか、別のブラウザで開く。続きを残すには、下の「書き出す」で文字をコピーしておく。':`セーブは、自動でこの端末のこのブラウザに残る。${signed()?'ログイン中は、クラウドにも残る。':`別の端末や、別のページには引き継がれない。移すときは、${CL?'ログインするか、':''}書き出した文字を、移す先で読みこむ。`}`}</p><p class="pv">今のセーブ<b>${sum(S)}</b></p>
- ${cloudUI()}<h3>書き出す</h3><button id="sx" class="main" style="width:100%">書き出す文字を作ってコピーする</button><textarea id="sxt" class="svt" readonly hidden aria-label="書き出した文字"></textarea><p class="s" id="sxm" role="status"></p>
- <h3>読みこむ</h3><textarea id="sit" class="svt" placeholder="書き出した文字を、ここに貼る" aria-label="読みこむ文字"></textarea><p class="s" id="sim" role="status">今のセーブは控えに残り、1回前まで戻せる。</p><button id="si" style="width:100%">貼った文字を確かめる</button>
- ${old?`<h3>控え</h3><p class="s">最後に読みこむ前のセーブ: ${old}</p><button id="sb" style="width:100%">控えに戻す</button>`:''}
+ sheet(`${head('セーブ')}${note?`<p class="pv" role="status">${note}</p>`:''}<p>${noSave?'<b>この端末では保存されていない。</b>画面を閉じると消える。ブラウザのプライベートモードを切るか、別のブラウザで開く。':`セーブは、自動でこの端末のこのブラウザに残る。${signed()?'ログイン中は、クラウドにも残る。':`別の端末には引き継がれない。${CL?'ログインすると引き継げる。':''}`}`}</p><p class="pv">今のセーブ<b>${sum(S)}</b></p>
+ ${cloudUI()}${old?`<h3>控え</h3><p class="s">前に入れかえたときに、残しておいたセーブ: ${old}</p><button id="sb" style="width:100%">控えに戻す</button>`:''}
  <h3>感想や不具合を伝える</h3><p class="s">版の番号、画面の大きさ、ブラウザの種類、今いる場所、直前の記録をコピーする。名前は、直前の記録に入ることがある。</p><button id="sr" style="width:100%">状況をコピーする</button><textarea id="srt" class="svt" readonly hidden aria-label="状況"></textarea><p class="s" id="srm" role="status"></p>`);
  on('x',resume);cloudOn();const out=async(t,area,msg,ok)=>{const e=$(area);if(!e)return;e.hidden=false;e.value=t;const c=await copy(t,e);if($(msg))$(msg).textContent=c?ok:'コピーできなかった。上の文字を長押しし、すべて選んでコピーする。'};
- on('sx',async()=>out(await packS(),'sxt','sxm','コピーした。メモなどに貼って残し、移す先の「読みこむ」に貼る。'));
  on('sr',()=>out(report(),'srt','srm','コピーした。'));
- on('si',async()=>{let s;try{s=await unpack($('sit').value)}catch(e){if($('sim'))$('sim').textContent=e.message+'。今のセーブは、そのまま残っている。';return}
-  sheet(`<h2>このセーブを読みこむ?</h2><p class="pv">読みこむセーブ<b>${sum(s)}</b></p><p class="pv">今のセーブ(控えに残る)<b>${sum(S)}</b></p><div class="acts"><button id="x">やめる</button><button id="so" class="main">読みこむ</button></div>`);on('x',()=>saves());on('so',()=>swap(s,'読みこんだ。'))});
  if($('sb'))on('sb',()=>{let s;try{s=JSON.parse(get(BACK))}catch{return}swap(s,'控えに戻した。今までのセーブが、新しい控えになった。')})}
 function swap(s,msg){ // 今のセーブを控えに入れて、別のセーブに替える。だめなら元のまま
  const was=S,t=JSON.stringify(S);try{adopt(structuredClone(s));home()}catch{S=was;home();return saves('このセーブは壊れていて、読みこめなかった。今のセーブは、そのまま残っている。')}
@@ -1964,7 +1959,7 @@ addEventListener('storage',e=>{ // 別のタブが保存した。こちらの保
  on('ov',()=>{hold='';save();resume()});on('nw',()=>{const was=S;try{adopt(JSON.parse(get(KEY)));G=null;hold='';home();close()}catch{S=was;hold='';resume()}})});
 function broken(raw){ // 読めないセーブがあった。中身は消さずに残し、選ぶまで保存しない
  hold='broken';let good=null;try{const g=JSON.parse(get(GOOD));if(g&&typeof g==='object'&&g.set)good=g}catch{}
- home();sheet(`<h2>セーブを読めなかった</h2><p>この端末のセーブが壊れていて、続きから始められない。壊れた中身は、消さずに残してある。</p>${good?`<p class="pv">前に開いたときの控え<b>${sum(good)}</b></p>`:''}<div class="acts">${good?'<button id="bg" class="main">控えから続ける</button>':''}<button id="bn">最初から始める</button></div><button id="bc" style="width:100%;margin-top:10px">壊れた中身をコピーする</button><textarea id="bct" class="svt" readonly hidden></textarea><p class="s" id="bcm" role="status">前に書き出した文字があれば、最初から始めたあと、拠点の「セーブ」で読みこめる。</p>`);
+ home();sheet(`<h2>セーブを読めなかった</h2><p>この端末のセーブが壊れていて、続きから始められない。壊れた中身は、消さずに残してある。</p>${good?`<p class="pv">前に開いたときの控え<b>${sum(good)}</b></p>`:''}<div class="acts">${good?'<button id="bg" class="main">控えから続ける</button>':''}<button id="bn">最初から始める</button></div><button id="bc" style="width:100%;margin-top:10px">壊れた中身をコピーする</button><textarea id="bct" class="svt" readonly hidden></textarea><p class="s" id="bcm" role="status">${CL?'前にログインしていれば、最初から始めたあと、拠点の「セーブ」からログインして続きに戻れる。':''}</p>`);
  const go=()=>{hold='';save();resume();cboot()};if(good)on('bg',()=>{try{adopt(good)}catch{S=JSON.parse(S0);$('bcm').textContent='控えも読めなかった。';$('bg').disabled=true;return}go()});on('bn',go);
  on('bc',async()=>{const e=$('bct');e.hidden=false;e.value=raw;const c=await copy(raw,e);if($('bcm'))$('bcm').textContent=c?'コピーした。':'コピーできなかった。上の文字を長押しし、すべて選んでコピーする。'})}
 function start(d){let raw=null;
