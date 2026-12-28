@@ -302,7 +302,9 @@ const CLS={
  mage:{n:'魔法使い',d:'体力は低いが、魔法が強い。最初の技は魔弾',hp:18,atk:-1,sk:'bolt',a:'ミナ'},
  thief:{n:'盗賊',d:'罠と不意打ちが得意。最初の技は投げナイフ',hp:22,atk:2,sk:'knife',a:'ソラ'},
  cleric:{n:'僧侶',d:'仲間ごと癒やして守る。最初の技は癒やしの祈りと聖なる光',hp:24,atk:1,sk:'pray',sk2:'holy',a:'ユイ'}};
-// 派生職(中級職。上級職を足すならこの上): 基本職fから職業レベルUPLVでなれる。sk転職時に覚える技 pool 系統の技のほかに覚えられる技(同じ系統の派生職の技だけ) c服の色
+// 職業の段: 初級(CLS)、中級と上級(ADV)。段を足すときは、ここに1行足し、ADV に f が1つ前の職業の物を足す。max 最大レベル up 次の段になれるレベル xp 次のレベルまでの経験値(×今のレベル) g 1レベルごとの伸びの倍率
+const STEP=[{n:'初級職',max:10,up:10,xp:18,g:1},{n:'中級職',max:30,up:30,xp:12,g:.35},{n:'上級職',max:60,up:60,xp:26,g:.25}];
+// 中級職と上級職: f 前の段の職業。hp atk int vit agi はステータスの補正、mg は魔法の威力。sk なったときに覚える技 pool 系統の技のほかに覚えられる技(同じ系統の派生職の技だけ) c服の色
 const ADV={
  knight:{n:'騎士',f:'sword',d:'仲間も守る盾役。体力+10',hp:10,sk:'oath',pool:'',c:['#aab7c4','#6f7f90']},
  berserk:{n:'狂戦士',f:'sword',d:'傷つくほど強い。攻撃+3',atk:3,sk:'rage',pool:'',c:['#7a1f2b','#4d121b']},
@@ -315,16 +317,42 @@ const ADV={
  spirit:{n:'精霊使い',f:'cleric',d:'精霊が毎ターン敵を撃つ。魔法+20%',mg:.2,sk:'wisps',pool:'',c:['#79b85a','#4f8238']},
  archer:{n:'狩人',f:'thief',d:'遠くから弓で戦う。攻撃+1',atk:1,sk:'arrow',pool:'pierce rain pin hunter',c:['#cf8a35','#93571b']},
  ninja:{n:'忍者',f:'thief',d:'影から影へ渡って急所を突く。攻撃+2',atk:2,sk:'shadow',pool:'',c:['#3a3f4d','#232733']},
- trapper:{n:'罠師',f:'thief',d:'しかけた罠が爆発する。体力+5',hp:5,sk:'craft',pool:'pin',c:['#b5663a','#7c4022']}};
+ trapper:{n:'罠師',f:'thief',d:'しかけた罠が爆発する。体力+5',hp:5,sk:'craft',pool:'pin',c:['#b5663a','#7c4022']},
+ guardian:{n:'守護騎士',f:'knight',d:'仲間の盾として陣を守る',hp:16,vit:3,sk:'rampart',pool:'',c:['#dfe8f0','#5f86b5']},
+ ogre:{n:'鬼戦士',f:'berserk',d:'深手を負うほど荒れ狂う',hp:8,atk:6,sk:'frenzy',pool:'',c:['#c43a2e','#3a0e14']},
+ runeblade:{n:'魔導剣士',f:'spell',d:'剣から魔力の波を放つ',atk:3,int:4,sk:'wave',pool:'',c:['#4fd0d6','#1f4a78']},
+ archmage:{n:'大魔術師',f:'wizard',d:'空から星を落とす',int:7,sk:'starfall',pool:'',c:['#c24fa8','#33205e']},
+ dreamer:{n:'夢幻術師',f:'time',d:'敵を深い夢に沈める',hp:6,int:4,agi:3,sk:'slumber',pool:'',c:['#7d8bf0','#3a1f6b']},
+ wiseman:{n:'賢者',f:'sage',d:'光で敵を討ち、仲間を癒やす',hp:8,int:5,sk:'radiance',pool:'',c:['#8fe0b0','#2a5f6b']},
+ bishop:{n:'大司祭',f:'priest',d:'祈りで全員を立て直す',hp:12,int:4,vit:1,sk:'miracle',pool:'',c:['#fff0b8','#c98f2a']},
+ holyknight:{n:'聖光騎士',f:'paladin',d:'まわりの敵を光で裁く',hp:12,atk:4,vit:2,sk:'judge',pool:'',c:['#e6f2ff','#c9a53a']},
+ elder:{n:'精霊導師',f:'spirit',d:'精霊の群れを呼ぶ',hp:5,int:6,sk:'swarm',pool:'',c:['#b6e86a','#2f6b4a']},
+ sniper:{n:'狙撃手',f:'archer',d:'遠くの急所を必ず射抜く',atk:4,agi:4,sk:'snipe',pool:'',c:['#e8b04a','#4f5a2a']},
+ shade:{n:'上忍',f:'ninja',d:'影のように次々と斬る',atk:5,agi:5,sk:'shadows',pool:'',c:['#5a5f78','#6b1f2f']},
+ bomber:{n:'爆破師',f:'trapper',d:'まわりを丸ごと吹き飛ばす',hp:8,atk:4,agi:2,sk:'blast',pool:'',c:['#e07a3a','#3f3a36']}};
+const chain=k=>ADV[k]?[...chain(ADV[k].f),k]:[k],rank=k=>chain(k).length-1,nextJ=k=>Object.keys(ADV).filter(a=>ADV[a].f===k); // 初級からその職業までの並び、段、次の段の職業
+const FX={hp:'体力',atk:'力',int:'魔力',vit:'守り',agi:'素早さ'};for(const a of Object.values(ADV))if(rank(a.f)>0)a.d+='。'+Object.keys(FX).filter(k=>a[k]).map(k=>FX[k]+'+'+a[k]).join('、');
 // 版40までは、派生職がほかの系統の技も覚えられた。覚えた分は、消さずに使える
 const WAS={knight:'faith',berserk:'evade',spell:'bolt frost aqua wis',time:'evade',sage:'holy bless grace',paladin:'guard might counter',spirit:'bolt2 frost aqua wis blink',ninja:'blink'};
 // 技の分け方: c が any なら共通、基本職ならその系統(派生職もふくむ)、派生職ならその職だけ
-const kin=k=>{const c=SK[k].c;if(c==='any')return`共通(${CLS[SK[k].h].n}か、技の巻物で覚える)`;if(CLS[c])return CLS[c].n+'の系統';return Object.keys(ADV).filter(a=>a===c||ADV[a].pool.split(' ').includes(k)).map(a=>ADV[a].n).join('、')+'だけ'};
-const was2=(k,j)=>j.sk[k]>0&&(WAS[j.adv]||'').split(' ').includes(k);
-const UPLV=3,job=k=>k==='any'?'どの職業でも':(CLS[k]||ADV[k]).n;
+const kin=k=>{const c=SK[k].c;if(c==='any')return`共通(${CLS[SK[k].h].n}か、技の巻物で覚える)`;if(CLS[c])return CLS[c].n+'の系統';const l=Object.keys(ADV).filter(a=>a===c||ADV[a].pool.split(' ').includes(k));return l.map(a=>ADV[a].n).join('、')+(l.some(a=>nextJ(a).length)?'の系統':'だけ')};
+const was2=(k,j)=>j.sk[k]>0&&chain(j.adv).some(a=>(WAS[a]||'').split(' ').includes(k));
+const job=k=>k==='any'?'どの職業でも':(CLS[k]||ADV[k]).n;
 // 技: c職業 cd再使用までのターン(なければ常に効く) dir向きを選ぶ d説明(段階1〜3)
 // アクティブスキル: ボタンで使う。cdターン待つとまた使える
 const ACT={
+ rampart:{n:'守りの陣',c:'guardian',cd:18,d:r=>`${r+2}ターン、自分が受けるダメージを半分にし、全員の体力を${10+r*5}%回復`},
+ frenzy:{n:'大暴れ',c:'ogre',cd:10,d:r=>`まわりの敵すべてに攻撃の${110+r*25}%。体力が半分以下なら1.5倍`},
+ wave:{n:'魔剣の波',c:'runeblade',cd:10,dir:6,d:r=>`6マス先まで並んだ敵すべてに、攻撃の${70+r*10}%と威力Lv${r}の魔法`},
+ starfall:{n:'星落とし',c:'archmage',cd:18,d:r=>`見えている敵に、${r+3}個の星がばらばらに落ちる。1つごとに大きな魔法ダメージ`},
+ slumber:{n:'深い夢',c:'dreamer',cd:20,d:r=>`見えている敵すべてに魔法ダメージを与え、${r+3}ターン眠らせる。中ボスと主は1ターン止まるだけ`},
+ radiance:{n:'知恵の光',c:'wiseman',cd:16,d:r=>`見えている敵すべてに威力Lv${r}の光。全員の体力を${8+r*4}%回復`},
+ miracle:{n:'大いなる祈り',c:'bishop',cd:26,d:r=>`全員の体力を${40+r*10}%回復し、毒とやけども治す。3ターン、受けるダメージも半分`},
+ judge:{n:'光の裁き',c:'holyknight',cd:12,d:r=>`2マス以内の敵すべてに攻撃の${90+r*20}%と光。1体ごとに体力が${2+r}回復`},
+ swarm:{n:'精霊の群れ',c:'elder',cd:14,d:r=>`精霊が${r+4}回、見えている敵を撃つ。1回ごとに気力が1戻る`},
+ snipe:{n:'必中の一矢',c:'sniper',cd:12,dir:10,d:r=>`10マス先まで届く、攻撃の${170+r*40}%。必ず当たる`},
+ shadows:{n:'影の連斬',c:'shade',cd:12,d:r=>`4マス以内の近い敵から3体に、攻撃の${100+r*20}%。1体だけなら2回斬る`},
+ blast:{n:'大爆破',c:'bomber',cd:15,d:r=>`3マス以内の敵すべてに攻撃の${90+r*25}%。やけどさせる`},
  flame:{n:'炎の太刀',c:'spell',cd:7,dir:1,d:r=>`隣の敵に攻撃の120%と、威力Lv${r}の炎。やけどさせる`},
  meteor:{n:'隕石',c:'wizard',cd:22,d:r=>`見えている敵すべてに大きな魔法ダメージ。威力Lv${r}。半分の確率でやけどさせる`},
  stop:{n:'まぼろし',c:'time',cd:24,d:r=>`見えている敵すべてに幻を見せ、${r+2}ターン動きを止める`},
@@ -401,6 +429,18 @@ const bleedA=n=>c=>c.live.forEach(o=>o.bl=Math.max(o.bl||0,n)),stopF=(o,n=1)=>{i
 const epUp=n=>{G.p.ep=Math.min(epMax(),G.p.ep+n)},teamA=v=>()=>[G.p,...als()].filter(o=>cheb(o,G.p)<6).forEach(o=>mend(o,(o===G.p?maxHp():alMax(o))*v,'熟練の力')),selfA=v=>()=>mend(G.p,maxHp()*v,'熟練の力'),nearF=c=>c.f?G.foes.filter(o=>o!==c.f&&cheb(o,c.f)<2&&!hid(o)):[],extra=(o,n)=>hit(o,n,1,'追加効果');
 const moreA=(pc,m)=>c=>{if(c.f?.hp>0&&R(100)<pc)extra(c.f,m())},roundA=m=>c=>nearF(c).forEach(o=>extra(o,m())),hideA=()=>{G.foes.forEach(f=>{if(f.k!=='boss'&&!f.mb){f.aw=0;f.sus=0;f.lost=0;f.g=null;f.warn=null}});log('敵がこちらを見失った')},cureA=()=>[G.p,...als()].forEach(o=>{o.po=o.fi=0}),killA=n=>c=>{if(c.dead)epUp(n)},againA=c=>{if(c.dead)c.free=1};
 const SM={
+ rampart:[['まわりの敵を1ターン止める',c=>G.foes.filter(o=>cheb(o,c.p)<2&&!hid(o)).forEach(o=>stopF(o))],['5ターン、全員の攻撃も1.4倍',c=>{c.p.bl=Math.max(c.p.bl||0,6)}]],
+ frenzy:[['当てた敵が5ターン出血する',bleedA(5)],['1体に当てるごとに体力が3回復',c=>{if(c.n)mend(c.p,c.n*3,'熟練の力')}]],
+ wave:[['当てた敵を30%で1ターン止める',stopA(1,30)],['倒すと気力が6回復',killA(6)]],
+ starfall:[['当てた敵をやけどさせる',c=>c.live.forEach(o=>ignite(o))],['倒すと気力が8回復',killA(8)]],
+ slumber:[['自分と仲間の体力が12%回復',teamA(.12)],['当てた敵の攻撃が25%弱まる',weakA]],
+ radiance:[['毒とやけども治す',cureA],['当てた敵の攻撃が25%弱まる',weakA]],
+ miracle:[['倒れた仲間を1人、体力3割で起こす',c=>SM.pray[1][1](c)],['5ターン、全員の攻撃も1.4倍',c=>{c.p.bl=Math.max(c.p.bl||0,6)}]],
+ judge:[['近くの仲間の体力も10%回復',teamA(.1)],['当てた敵を1ターン止める',stopA()]],
+ swarm:[['自分と仲間の体力が8%回復',teamA(.08)],['当てた敵を30%で1ターン止める',stopA(1,30)]],
+ snipe:[['当てた敵が8ターン出血する',bleedA(8)],['倒すと、すぐまた使える',againA]],
+ shadows:[['当てた敵が6ターン出血する',bleedA(6)],['敵がこちらを見失う',hideA]],
+ blast:[['当てた敵を1ターン止める',stopA()],['3ターン、受けるダメージが半分',c=>{c.p.gd=Math.max(c.p.gd||0,4)}]],
  flame:[['まわりの敵もやけどさせる',c=>nearF(c).forEach(o=>ignite(o))],['倒すと気力が8回復',killA(8)]],
  meteor:[['必ずやけどさせる',c=>c.live.forEach(o=>ignite(o))],['当てた敵を1ターン止める',stopA()]],
  stop:[['自分と仲間の体力が15%回復',teamA(.15)],['見とれた敵がこちらを見失う',hideA]],
@@ -459,7 +499,7 @@ const SM={
  detect:[['「調べる」の届く範囲が3マスになる'],['宝箱に近づくだけで、調べなくても分かる']],
  pick:[['鍵を開ける時間が2ターン短くなる'],['失敗するたび、その箱の開く確率が10%上がる']],
  ward:[['攻撃を防ぐと気力が4回復'],['攻撃を防ぐと、隣の敵を1ターン止める']]};
-const MAGIC=['bolt','aqua','bolt2','holy','flame','meteor','smite','w_rod'];
+const MAGIC=['wave','starfall','slumber','radiance','judge','swarm','bolt','aqua','bolt2','holy','flame','meteor','smite','w_rod'];
 const SK={...ACT,...PAS,...EX,...WPN},SLOT={act:4,pas:3},SKMAX=5,LEARN=2,SPLV=1; // つけられる数、技の最大Lv、覚えるのに使うポイント、レベルごとにもらうポイント
 // その冒険だけの強化: 階を進むたびに3つから1つ選ぶ。v1つ分の強さ max重ねられる数
 const BN={
@@ -472,7 +512,7 @@ const BN={
 const UPS={hp:{n:'体力づくり',d:'最大体力が5増える',b:50},atk:{n:'腕みがき',d:'攻撃が1増える',b:70},kit:{n:'杖の手入れ',d:'冒険の始めに持っている杖を、1回多く振れる',b:60}};
 
 /* ===== 状態 ===== */
-const VER='版49(12月28日)',KEY='tomoshibi-1',$=i=>document.getElementById(i);
+const VER='版50(12月28日)',KEY='tomoshibi-1',$=i=>document.getElementById(i);
 const gp=n=>`<span class="gp">${n}<b>G</b></span>`; // お金の書き方はこれだけを使う
 const R=n=>Math.floor(Math.random()*n),pick=a=>a[R(a.length)],I=(x,y)=>y*W+x,cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 const D8=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
@@ -502,12 +542,17 @@ const hide=(o,k,v)=>Object.defineProperty(o,k,{value:v,enumerable:false});
 hide(CLS,'novice',{n:'見習い',d:'まだ職業のない冒険者',hp:26,atk:1,a:'見習い'});
 hide(STG,'tut',{...STG.cave,n:'練習の洞',d:'基本を1つずつ覚える、短い洞',last:9});
 hide(FOES,'dummy',{n:'わら人形',d:'練習の相手',hp:60,atk:0,def:0,xp:0,ev:0,f:[0,0]});
-const JMAX=20,JFREE=5,PASS=[0,5,25,50,100],jneed=l=>80*l,jlv=(k=S.set.main)=>Math.max(1,Math.min(JMAX,J(k).lv||1)),jxp=(k=S.set.main)=>J(k).xp||0; // 職業レベル: 最大、ただで転職できる上限、宝箱から転職の証が出る割合(木から虹)、次までの経験値
-const jnote=k=>jlv(k)>=JMAX?'最大':`次まで${jneed(jlv(k))-jxp(k)}`;
+const JFREE=5,PASS=[0,5,25,50,100],jneed=(l,r=0)=>STEP[r].xp*l; // ただで転職できる上限(初級職だけ)、宝箱から転職の証が出る割合(木から虹)、次までの経験値
+// 職業レベル: 初級は S.job[初級].lv と xp、中級から上は S.job[初級].jl[職業]=[レベル,経験値]。c は初級の名前、k はその系統の職業(ふつうは今の職業)
+const cur=(c=S.set.main)=>S.job[c]?.adv||c,jget=(c,k=cur(c))=>ADV[k]?J(c).jl?.[k]||[1,0]:[J(c).lv||1,J(c).xp||0],jset=(c,l,x,k=cur(c))=>{const j=J(c);if(ADV[k])(j.jl??={})[k]=[l,x];else{j.lv=l;j.xp=x}};
+const jrank=c=>STEP[rank(cur(c))],jlv=(c=S.set.main,k=cur(c))=>Math.max(1,Math.min(STEP[rank(k)].max,jget(c,k)[0])),jxp=(c=S.set.main)=>jget(c)[1],jname=(c=S.set.main)=>job(cur(c)),jmaxed=(c=S.set.main)=>jlv(c)>=jrank(c).max;
+const upOk=(c,k)=>jlv(c,ADV[k].f)>=STEP[rank(ADV[k].f)].up; // その職業になれるレベルに着いたか
+const jnote=c=>jmaxed(c)?'最大':`次まで${jneed(jlv(c),rank(cur(c)))-jxp(c)}`;
 function jgain(x){ // 敵を倒した経験値を、今の職業にも足す。冒険が終わっても残る
- const c=G.p.cls,j=J(c);if(G.tut||jlv(c)>=JMAX)return;j.lv=jlv(c);j.xp=jxp(c)+x;
- while(j.lv<JMAX&&j.xp>=jneed(j.lv)){const o=Object.keys(STAT).map(k=>[k,jobS(k,c)]);j.xp-=jneed(j.lv);j.lv++;j.sp+=SPLV;j.tot+=SPLV;const ups=o.map(([k,n])=>[k,jobS(k,c)-n]).filter(e=>e[1]).map(([k,n])=>STAT[k][0]+'+'+n).join('、');log(`${CLS[c].n}の職業レベルが${j.lv}になった(${ups?ups+'、':''}スキルポイント+${SPLV})${j.lv===JFREE+1?`。ここからの転職には、最大のレベル${JMAX}か「転職の証」が必要`:j.lv===JMAX?'。最大になったので、自由に転職できる':''}`)}
- if(j.lv>=JMAX)j.xp=0}
+ const c=G.p.cls;if(G.tut||jmaxed(c))return;const j=J(c),n=cur(c),q=rank(n),M=STEP[q];let l=jlv(c),y=jxp(c)+x;
+ while(l<M.max&&y>=jneed(l,q)){const o=Object.keys(STAT).map(k=>[k,jobS(k,c)]);y-=jneed(l,q);l++;jset(c,l,0);j.sp+=SPLV;j.tot+=SPLV;const ups=o.map(([k,v])=>[k,jobS(k,c)-v]).filter(e=>e[1]).map(([k,v])=>STAT[k][0]+'+'+v).join('、');
+  log(`${job(n)}の職業レベルが${l}になった(${ups?ups+'、':''}スキルポイント+${SPLV})${l===M.up&&nextJ(n).length?`。${STEP[q+1].n}になれる`:l===M.max?'。最大になった':!q&&l===JFREE+1?`。ここからの転職には、最大のレベル${M.max}か「転職の証」が必要`:''}`)}
+ jset(c,l,l>=M.max?0:y)}
 const NAME0=Object.fromEntries(Object.entries(CLS).map(([k,c])=>[k,c.a]));
 for(const k in CLS)Object.defineProperty(CLS[k],'a',{get:()=>S.nm?.[k]||NAME0[k]});
 const me=()=>S.name||'トモ',who2=o=>o===G.p?me():CLS[o.k].a;
@@ -515,7 +560,7 @@ let by2='',foe2='',why2=new Set(); // 攻撃の名前、いま動いている敵
 function gap(){const a=G.hl,b=Math.max(0,G.p.hp);if(a!=null&&a!==b)flow([...why2].join('と')||(b>a?'回復':'上限の変化'),'me',a,b);why2.clear();G.hl=b} // 前の記録から体力が変わっていたら、先に書く
 function cureme(n,src){if(G.p.hp<=0)return 0;if(adept('grace',2))n*=1.2;gap();const p=G.p,a=p.hp;p.hp=Math.min(maxHp(),a+Math.round(n));G.hl=p.hp;log(`${src}。${me()}の体力+${p.hp-a}(${a}→${p.hp})`);if(p.hp>a)pop(p.x,p.y,'+'+(p.hp-a),'#9fe08a');return p.hp-a}
 const tick=(n,src)=>{const p=G.p,a=p.hp;if(a<=0)return;p.hp=Math.min(Math.max(a,maxHp()),a+n);if(p.hp!==a)why2.add(src)};
-const adv=k=>ADV[G.p.adv]?.[k]||0,ripe=()=>!G.tut&&!G.test&&jlv(G.p.cls)>=UPLV&&!J().adv;
+const adv=k=>chain(cur(G.p.cls)).reduce((t,a)=>t+(ADV[a]?.[k]||0),0),ripe=()=>{const c=G.p.cls,k=cur(c),l=nextJ(k);return!G.tut&&!G.test&&l.length>0&&jlv(c)>=jrank(c).up&&!l.some(a=>J().jl?.[a])}; // 次の段になれるか
 // sk覚えた技のLv on つけている技 sp残りポイント tot今までにもらったポイント adv派生職。rkはつけている技だけのLv
 const fresh=c=>{const o=[CLS[c].sk,CLS[c].sk2].filter(Boolean);return{sk:Object.fromEntries(o.map(k=>[k,1])),on:o,sp:0,tot:0,adv:''}};
 // 共通スキルは全職業で1つのLvを使う。入れたポイントは職業ごとに j.cs へ、巻物の分は S.com へ記録し、合計からLvを出す
@@ -545,8 +590,8 @@ const STAT={hp:['体力','なくなると倒れる'],str:['力','武器の攻撃
 const JFIX={sword:{int:-1,vit:1},mage:{int:2},thief:{agi:3},cleric:{int:1,agi:-1}}; // 職業の補正(体力と力は CLS の hp と atk から)
 const JUP={sword:{hp:.6,str:.2,vit:.1},mage:{hp:.3,int:.2,agi:.05},thief:{hp:.4,str:.1,agi:.25},cleric:{hp:.5,str:.05,int:.15,vit:.1}}; // 職業レベル1ごとの伸び(端数は切り捨て)
 const lvS=(k,l)=>k==='hp'?20+(l-1)*4:k==='vit'?Math.floor((l-1)/4):k==='agi'?5+Math.floor((l-1)/4):4+l;
-const jobS=(k,c,a=S.job[c]?.adv,l=c==='novice'?1:jlv(c))=>(k==='hp'?CLS[c].hp-20+(ADV[a]?.hp||0):k==='str'?CLS[c].atk+(ADV[a]?.atk||0):0)+(JFIX[c]?.[k]||0)+Math.floor((JUP[c]?.[k]||0)*(l-1)+1e-9);
-const stat=k=>lvS(k,G.p.lv)+jobS(k,G.p.cls,G.p.adv),lv0=()=>S.lv||1;
+const jobS=(k,c,a=cur(c),l)=>{let t=k==='hp'?CLS[c].hp-20:k==='str'?CLS[c].atk:0,g=0;t+=JFIX[c]?.[k]||0;if(c==='novice')return t;const w=chain(a||c);w.forEach((n,i)=>{t+=ADV[n]?.[k==='str'?'atk':k]||0;g+=((i===w.length-1&&l||jlv(c,n))-1)*STEP[i].g});return t+Math.floor((JUP[c]?.[k]||0)*g+1e-9)}; // 初級から今の職業までの補正と伸びを足す
+const stat=k=>lvS(k,G.p.lv)+jobS(k,G.p.cls),lv0=()=>S.lv||1;
 const sgn=n=>(n<0?'−':'+')+Math.abs(n),fixes=(c,a,l)=>Object.keys(STAT).map(k=>[k,jobS(k,c,a,l)]).filter(e=>e[1]).map(([k,n])=>STAT[k][0]+sgn(n)).join('、');
 const statT=(c,a,l,all)=>`<table class="stt"><tr><th>ステータス</th><th>レベル</th><th>職業</th>${all?'<th>ほか</th>':''}<th>合計</th></tr>${Object.entries(STAT).map(([k,[n,d]])=>{const b=lvS(k,l),j=jobS(k,c,a),t=all?all[k]:b+j;return`<tr><td>${n}<small>${d}</small></td><td>${b}</td><td>${j?sgn(j):0}</td>${all?`<td>${t-b-j?sgn(t-b-j):0}</td>`:''}<td><b>${t}</b></td></tr>`}).join('')}</table>`;
 const maxHp=()=>stat('hp')+S.up.hp*5+rk('tough')*7+rk('faith')*5+af('hp');
@@ -571,12 +616,12 @@ const gains=t=>{const x=n=>'×'+(+n.toFixed(2));return`<dl class="ti"><dt>敵の
 const base=k=>Object.values(LOOT[k]||{}).reduce((a,b)=>a+b,0),rate=(k,t)=>k==='mimic'?100:Math.min(100,Math.round(base(k)*TI.drop(t)));
 const deep=()=>G.nw?1+(G.floor-1)*(LAST0[G.stage]-1)/(last()-1):G.floor; // 表の上での深さ
 const depth=()=>Math.round(G.nw?deep()*1.35:G.floor)+TI.item(tier())+st().dp;
-const GOAL={cave:1,plain:3,ice:5,fire:8},OVER=.03; // 行き先ごとの、全体のレベルの目安(危険度1つで+3)。出発したときのレベルが目安を1つ超えるごとに、敵の体力と攻撃が増える割合
+const GOAL={cave:1,plain:3,ice:5,fire:8},overP=n=>n*.03+Math.max(0,n-12)*.03; // 行き先ごとの、全体のレベルの目安(危険度1つで+3)。出発したときのレベルが目安を超えた分 n で、敵の体力と攻撃が増える割合(12までは1つ3%、その先は6%)
 const goalL=(g,t)=>GOAL[g]+t*3,over=(l=G.l0||0,g=G.stage,t=tier())=>GOAL[g]?Math.max(0,l-goalL(g,t)):0;
 const flv=()=>(st().lb||1)+G.floor-1+tier()*5,isB=f=>f.k==='boss'||!!f.mb; // 敵のLv。isB 最後の主と中ボス
 const warpAt=n=>!!G.nw&&n%5===0&&n<last(),midAt=n=>!!G.nw&&n%10===0&&n<last();
 const atk=()=>stat('str')+af('atk')+S.up.atk+rk('might')*2-(G.p.wk>0?3:0);
-const need=l=>Math.round(6*l*(1+l*.35));
+const need=l=>Math.round(5*l*(1+l*.36)); // 全体のレベル。レベルが高いほど上がりにくい。30まで約1万8千
 const plus=i=>{const n=stats(i)[main(i)]||0;return slot(i.k)==='c'||!n?'':n>0?'+'+n:''+n}; // 名前の後ろの数。武器は攻撃、防具は守りの合計
 // 行商人: from この階から深い階に出る(to まで。null なら最後の主の前まで) rate その階に出る確率%。お金は、この冒険で拾った G.gold だけを使う
 const SHOP={from:6,to:null,rate:40,gear:5,use:1.4,min:4,more:3,up:[100,200,300],upl:15}; // min 品物の種類の最低 more そこに足すランダムの幅 up その場で品ぞろえを上げるお金 upl 1段階で上がる、良い品の出やすさ%
@@ -689,7 +734,7 @@ function gear(l,min=0,k=pick([...EQS,'shield','charm'])){ // ランダム装備
  const v=z==='c'?0:'hbf'.includes(z)?({helm:1,mail:1+R(2),leather:R(2),greave:R(2)}[k]||0)+Math.floor(l/({mail:3.5,helm:5,leather:5}[k]||7)):1+R(2)+Math.floor(l/2.5)+(k==='axe'?2+Math.floor(l/6):0)+(k==='scythe'?1:0)-(k==='rod'||k==='dagger'?Math.floor(l/6):0),o={k,v,q,a};
  if(q===3)o.u=pick(Object.keys(UQ).filter(u=>!UQ[u].box&&UQ[u].s.includes(z)));return o}
 function foe(k,x,y,el,mb){const b=FOES[k],n=G.al.length,lv=Math.max(1,flv()+(k==='boss'?2:mb?3:el?2:G.nw?R(3)-1:0)),z=k==='boss'?Math.sqrt(st().b):1,
-  m=1.15*TI.foe(tier())*(1+(G.nw?Math.max(0,lv-(st().lb||1)-tier()*5)*(st().gr||0):(G.floor-1)*.015))*st().m*z*(1+over()*OVER),h=Math.round(b.hp*m*z*(mb?MB.hp:el?2:1)*(1+n*.25));
+  m=1.15*TI.foe(tier())*(1+(G.nw?Math.max(0,lv-(st().lb||1)-tier()*5)*(st().gr||0):(G.floor-1)*.015))*st().m*z*(1+overP(over())),h=Math.round(b.hp*m*z*(mb?MB.hp:el?2:1)*(1+n*.25));
  G.foes.push({k,x,y,el,lv:lv+Math.round(over()*.7),...(mb?{mb:1}:{}),m:m*(mb?MB.atk:el?1.2:1)*(1+n*.08),hp:h,mx:h,aw:0,st:0,h:R(8),id:G.nid=(G.nid||0)+1})}
 const MB={hp:4,atk:1.25,xp:8}; // 中ボスの強さ。ふつうの敵の何倍か
 const PACK={slime:3,bat:3,boar:2,wisp:2,imp:2,wolf:3,bee:2,bomb:2,snow:2}; // いっしょに出る最大数
@@ -765,15 +810,15 @@ function tutEnd(){const end=G.floor>=TUT.length;sheet(`<h2>${end?'出口の階�
   if(!end){G.floor++;fx=[];pos.clear();tutMap();cam=null;log(`${fln(G.floor)}に下りた`);G.bc=['atk','def','hp'];save();draw();return boon()}
   S.run=null;G=null;S.tips={...S.tips,move:1,z:1,hit:1,trap:1,low:1,stair:1};if(!S.tut)S.tut=1;save();home();if(S.tut===1)choose()})}
 function choose(sel){ // はじめての職業を1つ選ぶ
- sheet(`<h2>職業を選ぼう</h2><p>練習の洞をクリアした。${me()}の職業を1つ選ぼう。選ばなかった3人が仲間になる。</p>${Object.entries(CLS).map(([k,c])=>`<button class="pick ${sel===k?'on':''}" data-j="${k}" aria-pressed="${sel===k}"><canvas data-h="${k}"></canvas><span>${c.n}<small>${c.d}。補正: ${fixes(k,'',1)}</small></span><em>${sel===k?'選択中':''}</em></button>`).join('')}<p class="s">職業レベル${JFREE}までは、ただで変えられる。そのあとは、最大のレベル${JMAX}にするか、「転職の証」が必要。</p><button class="main big" id="jb" style="margin-top:10px" ${sel?'':'disabled'}>${sel?`${CLS[sel].n}に決める`:'上から選んでください'}</button>`);
+ sheet(`<h2>職業を選ぼう</h2><p>練習の洞をクリアした。${me()}の職業を1つ選ぼう。選ばなかった3人が仲間になる。</p>${Object.entries(CLS).map(([k,c])=>`<button class="pick ${sel===k?'on':''}" data-j="${k}" aria-pressed="${sel===k}"><canvas data-h="${k}"></canvas><span>${c.n}<small>${c.d}。補正: ${fixes(k,'',1)}</small></span><em>${sel===k?'選択中':''}</em></button>`).join('')}<p class="s">職業レベル${JFREE}までは、ただで変えられる。そのあとは、最大のレベル${STEP[0].max}にするか、「転職の証」が必要。レベル${STEP[0].up}で${STEP[1].n}になれる。</p><button class="main big" id="jb" style="margin-top:10px" ${sel?'':'disabled'}>${sel?`${CLS[sel].n}に決める`:'上から選んでください'}</button>`);
  $('sheet').querySelectorAll('[data-j]').forEach(e=>e.onclick=()=>{const y=$('sheet').scrollTop;choose(e.dataset.j);$('sheet').scrollTop=y});
  if(sel)on('jb',()=>{S.set.main=sel;S.set.al=Object.keys(CLS).filter(k=>k!==sel);S.tut=2;save();close();home()})}
-const jobBy=()=>{const l=jlv();return l<=JFREE?'free':l>=JMAX?'max':S.pass>0?'pass':''}; // 今、何で転職できるか
-const jobWhy=()=>jobBy()?'':`${CLS[S.set.main].n}の職業レベルが${jlv()}で、「転職の証」もない`;
+const jobBy=()=>{return !rank(cur())&&jlv()<=JFREE?'free':jmaxed()?'max':S.pass>0?'pass':''}; // 今、何で転職できるか
+const jobWhy=()=>jobBy()?'':`${jname()}の職業レベルが${jlv()}で、「転職の証」もない`;
 function change(g,k){ // 転職、派生職の変更
- const n=g==='main'?CLS[k].n:ADV[k].n,o=S.set,by=jobBy(),c=CLS[o.main].n,x=jxp();
- sheet(`<h2>${n}に変える?</h2><p>${by==='pass'?`「転職の証」を1つ使う(持っている数 ${S.pass})。`:by==='max'?`${c}の職業レベルが最大なので、自由に変えられる。`:`${c}の職業レベルが${JFREE}以下なので、ただで変えられる。`}</p><h3>変わること</h3><dl class="ti">${x?`<dt>${c}の途中の経験値</dt><dd>${x}が0になる</dd>`:''}${g==='main'?`<dt>${n}の職業レベル</dt><dd>${jlv(k)}から</dd>`:''}</dl><h3>残ること</h3><dl class="ti"><dt>${c}の職業レベル</dt><dd>${jlv()}のまま</dd><dt>覚えた技</dt><dd>${g==='main'?'戻ればまた使える':'消えない'}</dd></dl><div class="acts"><button id="x">やめる</button><button class="main" id="jb">${by==='pass'?'証を使って':''}${n}になる</button></div>`);
- on('x',()=>{close();classes()});on('jb',()=>{const b=jobBy();if(!b)return;if(b==='pass')S.pass--;J(o.main).xp=0;if(g==='main'){if(o.al.includes(k))o.al=o.al.map(a=>a===k?o.main:a);o.main=k}else promote(k);save();home();close();classes()})}
+ const n=g==='main'?CLS[k].n:ADV[k].n,o=S.set,first=g==='adv'&&!J(o.main).jl?.[k]&&ADV[k].f===cur(),by=first?'up':jobBy(),c=jname(),x=first?0:jxp();
+ sheet(`<h2>${n}に変える?</h2><p>${by==='pass'?`「転職の証」を1つ使う(持っている数 ${S.pass})。`:by==='up'?`${c}の職業レベルが${jlv()}になったので、${STEP[rank(k)].n}になれる。`:by==='max'?`${c}の職業レベルが最大なので、自由に変えられる。`:`${c}の職業レベルが${JFREE}以下なので、ただで変えられる。`}</p><h3>変わること</h3><dl class="ti">${x?`<dt>${c}の途中の経験値</dt><dd>${x}が0になる</dd>`:''}<dt>${g==='main'?jname(k):n}の職業レベル</dt><dd>${g==='main'?jlv(k):jlv(o.main,k)}から</dd></dl><h3>残ること</h3><dl class="ti"><dt>${c}の職業レベル</dt><dd>${jlv()}のまま</dd><dt>覚えた技</dt><dd>${g==='main'?'戻ればまた使える':'消えない'}</dd></dl><div class="acts"><button id="x">やめる</button><button class="main" id="jb">${by==='pass'?'証を使って':''}${n}になる</button></div>`);
+ on('x',()=>{close();classes()});on('jb',()=>{const b=first?'up':jobBy();if(!b||g==='adv'&&!upOk(o.main,k))return;if(b==='pass')S.pass--;if(!first)jset(o.main,jlv(),0);if(g==='main'){if(o.al.includes(k))o.al=o.al.map(a=>a===k?o.main:a);o.main=k}else promote(k);save();home();close();classes()})}
 
 /* ===== 確認用のテスト ===== */
 // アドレスの最後の #debug (claude.aiのページは ?debug=1 をここまで渡さない)か ?debug=1、または拠点の題名を続けて7回押したときだけ、「テスト開始」を出す。testには本物のデータを取っておき、終わったら戻す。テスト中は保存しない
@@ -1208,6 +1253,17 @@ function skill(k,dx=0,dy=0){ // 技を使う。使えなければターンは進
  if(k==='stop'){const l=danger();if(!l.length)return no('見えている敵がいない');flash(area(4),'#8fb4ff');l.forEach(o=>{o.st=isB(o)?2:r+2;o.warn=null});log(`${l.length}体が幻に見とれて動きを止めた`)}
  if(k==='raise'){for(const a of G.al.filter(a=>a.dn)){const q=D8.find(([x,y])=>can(p.x,p.y,x,y)&&safe(p.x+x,p.y+y));if(q){a.dn=0;a.hp=1;a.x=p.x+q[0];a.y=p.y+q[1]}}[p,...als()].forEach(o=>mend(o,(o===p?maxHp():alMax(o))*(.25+r*.1)));flash(area(2),'#f6d95c');log('祈りに応えて、みんなが立ち上がった')}
  if(k==='shadow'){if(!f)return no('その向きに届く敵がいない');const a=f.x+dx,b=f.y+dy,q=floor(a,b)&&G.t[I(a,b)]!==5&&!at(G.foes,a,b);moveTo(q?a:x,q?b:y);cut(f,1.3+r*.4);land()}
+ if(k==='rampart'){p.gd=Math.max(p.gd||0,r+3);flash(area(2),'#d8efe9');[p,...als()].forEach(o=>mend(o,(o===p?maxHp():alMax(o))*(.1+r*.05)));log('守りの陣を敷いた')}
+ if(k==='frenzy'){const l=near(1);if(!l.length)return no('隣に敵がいない');const q=p.hp*2<=maxHp()?1.5:1;flash(area(1),'#ff7a5c');l.forEach(o=>cut(o,(1.1+r*.25)*q))}
+ if(k==='wave'){const l=[];let a=p.x,b=p.y;for(let n=0;n<6&&can(a,b,dx,dy);n++){a+=dx;b+=dy;const q=at(G.foes,a,b);if(q)l.push(q)}if(!l.length)return no('その向きに届く敵がいない');shot(p,{x:a,y:b},'#7fe6ea');l.forEach(o=>hit(o,phys()*(.7+r*.1)+roll2(magic()*(.4+r*.2))-FOES[o.k].def));leech()}
+ if(k==='starfall'||k==='swarm'){const l=danger();if(!l.length)return no('見えている敵がいない');const S1=k==='starfall';flash(l.map(o=>I(o.x,o.y)),S1?'#f6d95c':'#b6e86a');for(let n=0;n<r+(S1?3:4);n++){const q=l.filter(o=>o.hp>0);if(!q.length)break;hit(pick(q),roll2(magic()*(S1?.65:.42)));if(!S1)epUp(1)}}
+ if(k==='slumber'){const l=danger();if(!l.length)return no('見えている敵がいない');flash(area(4),'#7d8bf0');l.forEach(o=>{hit(o,roll2(magic()*(.4+r*.1)));if(o.hp>0){if(isB(o))o.st=Math.max(o.st,1);else doze(o,r+3)}})}
+ if(k==='radiance'){const l=danger();if(!l.length)return no('見えている敵がいない');flash(l.map(o=>I(o.x,o.y)),'#d8ffe6');l.forEach(o=>hit(o,roll2(magic()*(.6+r*.25))));[p,...als()].forEach(o=>mend(o,(o===p?maxHp():alMax(o))*(.08+r*.04)))}
+ if(k==='miracle'){[p,...als()].forEach(o=>{o.po=o.fi=0;mend(o,(o===p?maxHp():alMax(o))*(.4+r*.1))});p.gd=Math.max(p.gd||0,4);flash(area(3),'#fff0b8')}
+ if(k==='judge'){const l=near(2);if(!l.length)return no('近くに敵がいない');flash(area(2),'#fff3c0');l.forEach(o=>hit(o,phys()*(.9+r*.2)+roll2(magic()*.4)-FOES[o.k].def));mend(p,l.length*(2+r))}
+ if(k==='snipe'){if(!f)return no('その向きに届く敵がいない');shot(p,f,'#fff3c0');G.wr=1;hit(f,phys()*(1.7+r*.4)-FOES[f.k].def);leech()}
+ if(k==='shadows'){const l=near(4).sort((a,b)=>cheb(a,p)-cheb(b,p)).slice(0,3);if(!l.length)return no('近くに敵がいない');flash(l.map(o=>I(o.x,o.y)),'#a99bd8');for(const o of l.length>1?l:[l[0],l[0]])if(o.hp>0)cut(o,1+r*.2)}
+ if(k==='blast'){const l=near(3);if(!l.length)return no('近くに敵がいない');flash(area(3),'#ff9a3c');l.forEach(o=>{hit(o,phys()*(.9+r*.25)-FOES[o.k].def);if(o.hp>0)ignite(o)})}
  if(WPN[k]){
   if(k==='w_hammer'){const l=near(1);if(!l.length)return no('隣に敵がいない');flash(area(1),'#d9cf9f');l.forEach(o=>{if(cut(o,.5+r*.12)&&o.hp>0&&!isB(o))o.st=Math.max(o.st,1)})}
   else if(k==='w_scythe'){const l=near(1);if(!l.length)return no('隣に敵がいない');flash(area(1),'#cfc4f5');l.forEach(o=>cut(o,.6+r*.12));mend(p,l.length*(1+r))}
@@ -1230,13 +1286,13 @@ function skill(k,dx=0,dy=0){ // 技を使う。使えなければターンは進
  if(k==='holy'){const l=near(2);if(!l.length)return no('近くに敵がいない');flash(area(2),'#fff3c0');log(`光が${l.length}体を焼いた`);l.forEach(o=>hit(o,roll2(magic()*(.6+r*.3))))}
  if(k==='bless'){p.bl=r+5;log('全員の攻撃が上がった');pop(p.x,p.y,'祝福','#f6d95c')}
  const pay=cool(k),quick=rider(k,f,b4);if(G.wr||k==='w_rod')wear(worn('w'));G.wr=0;if(uq('echo')&&R(100)<25)log('こだまが響き、気力を使わなかった');else if(adept('calm',3)&&R(100)<15)log('心が静まり、気力を使わなかった');else p.ep=Math.max(0,p.ep-pay);p.cd[k]=quick?0:wait(k)+1;if(quick)log(`${SK[k].n}を、すぐまた使える`);if(G.tut&&G.p.try){G.did[G.p.try]=1}end();return true}
-const mine=(k,j=J(),b=G?G.p.cls:S.set.main)=>{const c=SK[k].c,a=ADV[j.adv];return c==='any'?kn(k)>0||SK[k].h===b:c===b||c===j.adv||!!a&&(a.sk===k||a.pool.split(' ').includes(k)||was2(k,j))}; // 今の職業で使える技
+const mine=(k,j=J(),b=G?G.p.cls:S.set.main)=>{const c=SK[k].c;return c==='any'?kn(k)>0||SK[k].h===b:c===b||!!j.adv&&(chain(j.adv).some(a=>a===c||ADV[a]&&(ADV[a].sk===k||ADV[a].pool.split(' ').includes(k)))||was2(k,j))}; // 今の職業で使える技
 const cost=k=>isC(k)?needP(kn(k)+1)-comT(k):kn(k)||LEARN; // 覚えるのに2、Lv1から2は1、2から3は2…
 function raise(k){const j=J();if(!mine(k)||kn(k)>=SKMAX||j.sp<cost(k))return false;const m=G&&maxHp();j.sp-=cost(k);gain(k,kn(k)+1);if(G){G.p.hp+=maxHp()-m;log(kn(k)>1?`${SK[k].n}がLv${kn(k)}になった`:`${SK[k].n}を覚えた`)}return true}
 function promote(k){S.rec.jobs=[...new Set([...(S.rec.jobs||[]),k])]; // 派生職になる・変える。使えなくなる技は外れるが、忘れない
- const j=J(),m=G&&maxHp(),q=ADV[k].sk;j.adv=k;j.on=j.on.filter(o=>mine(o));if(!kn(q))gain(q,1);
- if(G){G.p.adv=k;G.p.hp+=Math.max(0,maxHp()-m);log(`${ADV[k].n}に転職し、${SK[q].n}を覚えた`)}}
-function redo(){const j=J(),f=fresh(G?G.p.cls:S.set.main);j.sk=f.sk;j.on=f.on;j.sp=j.tot;j.cs={};if(j.adv)promote(j.adv);for(const o of Object.values(S.job))o.on=o.on.filter(k=>!isC(k)||kn(k)>0)} // 振り直し
+ const j=J(),m=G&&maxHp(),q=ADV[k].sk;j.adv=k;(j.jl??={})[k]??=[1,0];j.on=j.on.filter(o=>mine(o));if(!kn(q))gain(q,1);
+ if(G){G.p.adv=k;G.p.hp+=Math.max(0,maxHp()-m);log(`${STEP[rank(k)].n}の${ADV[k].n}になり、${SK[q].n}を覚えた`)}}
+function redo(){const j=J(),f=fresh(G?G.p.cls:S.set.main);j.sk=f.sk;j.on=f.on;j.sp=j.tot;j.cs={};if(j.adv)chain(j.adv).slice(1).forEach(promote);for(const o of Object.values(S.job))o.on=o.on.filter(k=>!isC(k)||kn(k)>0)} // 振り直し
 function boon(){ // 階ごとの強化を選ぶ
  sheet(`<h2>強化を1つ選ぶ</h2><p>${fln(G.floor)}に着いた。選んだ強化は、この冒険の間だけ続く。</p>`+G.bc.map(k=>`<div class="row"><div>${BN[k].n}${G.bn[k]?`(今${G.bn[k]}つ)`:''}<small>${BN[k].d}</small></div><button class="main" data-n="${k}">選ぶ</button></div>`).join(''));
  $('sheet').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{bless(e.dataset.n);close();save();draw();if(ripe())learn()})}
@@ -1266,7 +1322,7 @@ function skills(free){if(G?.tut){log('技の画面は、職業を選ぶと使え
  $('sheet').querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{const k=e.dataset.w;j.on=j.on.includes(k)?j.on.filter(o=>o!==k):[...j.on,k];if(G)G.p.hp=Math.min(G.p.hp,maxHp());aim=null;save();skills(free)});
  $('sheet').querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>{raise(e.dataset.s);const f=free||G?.swap;if(G)G.swap=0;save();skills(f)})}
 function learn(){
- if(ripe()){save();sheet(`<h2>派生職を選ぶ</h2><p>${CLS[G.p.cls].n}として一人前になった。進む道を1つ選ぼう。</p>`+Object.entries(ADV).filter(([k,a])=>a.f===G.p.cls).map(([k,a])=>`<div class="row hero"><canvas data-h="${k}"></canvas><div>${a.n}<small>${a.d}。${SK[a.sk].n}: ${SK[a.sk].d(1)}</small></div><button class="main" data-p="${k}">選ぶ</button></div>`).join(''));
+ if(ripe()){save();sheet(`<h2>${STEP[rank(cur(G.p.cls))+1].n}になれる</h2><p>${jname(G.p.cls)}の職業レベルが${jlv(G.p.cls)}になった。${nextJ(cur(G.p.cls)).length>1?'進む道を1つ選ぼう。':'次の職業になろう。'}</p>`+Object.entries(ADV).filter(([k,a])=>a.f===cur(G.p.cls)).map(([k,a])=>`<div class="row hero"><canvas data-h="${k}"></canvas><div>${a.n}<small>${a.d}。${SK[a.sk].n}: ${SK[a.sk].d(1)}</small></div><button class="main" data-p="${k}">${nextJ(ADV[k].f).length>1?'選ぶ':'なる'}</button></div>`).join(''));
   $('sheet').querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{promote(e.dataset.p);close();save();draw();const f=G.swap;G.swap=0;if(J().sp||f)skills(f)});}}
 function giveup(){ // 冒険の途中でやめる
  if(S.run.tut&&S.tut){S.run=null;save();return home()}
@@ -1282,10 +1338,10 @@ function names(back){ // 自分と仲間の名前。はじめて開いたとき�
 function classes(){ // 焚き火: 自分の職業と仲間
  const o=S.set,j=J(o.main),ks=Object.entries(CLS),y=$('veil').hidden?0:$('sheet').scrollTop,full=o.al.length>2,ls=`${me()}(${job(j.adv||o.main)})`;
  const card=(g,k,h,t,d,on,x='')=>`<button class="pick ${on?'on':''}" data-${g}="${k}" aria-pressed="${!!on}" ${x}><canvas data-h="${h}"></canvas><span>${t}<small>${d}</small></span><em>${on?(g==='al'?'同行':'選択中'):''}</em></button>`;
- sheet(`${head('仲間と職業')}<p class="pv">次の冒険の編成(プレビュー)<b>${[ls,...o.al.map(k=>`${CLS[k].a}(${CLS[k].n})`)].join('、')}</b><small>ここで変えても、「冒険に出る」を押すまでは始まらない。</small></p><button id="nmb" style="width:100%">自分と仲間の名前を変える</button><h3>${me()}の職業</h3><p class="s" style="margin-bottom:8px">転職できるのは、今の職業レベルが${JFREE}以下か最大(${JMAX})のとき。ほかのときは「転職の証」を1つ使う(持っている数 ${S.pass})。</p><p class="pv">${jobWhy()?`<b>今は転職できない</b><small>${jobWhy()}。証は、中ボスや主の宝箱(銅以上)から、ときどき出る。</small>`:`<b>今は転職できる</b><small>${{free:`${CLS[o.main].n}の職業レベルが${JFREE}以下なので、ただで変えられる`,max:`${CLS[o.main].n}の職業レベルが最大なので、自由に変えられる`,pass:'「転職の証」を1つ使って変えられる'}[jobBy()]}。</small>`}</p>${ks.map(([k,c])=>{const q=J(k),n=Object.keys(q.sk).length+Object.keys(SK).filter(o=>isC(o)&&kn(o)).length;return card('main',k,q.adv||k,q.adv?`${job(q.adv)}(${c.n})`:c.n,`職業レベル${jlv(k)}(${jnote(k)})。${c.d.split('。')[0]}。補正: ${fixes(k)}。覚えた技${n}${q.sp?`、残り${q.sp}P`:''}`,o.main===k,o.main!==k&&jobWhy()?'disabled':'')}).join('')}
+ sheet(`${head('仲間と職業')}<p class="pv">次の冒険の編成(プレビュー)<b>${[ls,...o.al.map(k=>`${CLS[k].a}(${CLS[k].n})`)].join('、')}</b><small>ここで変えても、「冒険に出る」を押すまでは始まらない。</small></p><button id="nmb" style="width:100%">自分と仲間の名前を変える</button><h3>${me()}の職業</h3><p class="s" style="margin-bottom:8px">転職できるのは、${STEP[0].n}のレベル${JFREE}以下か、今の職業のレベルが最大(${STEP.map(q=>`${q.n}${q.max}`).join('、')})のとき。ほかのときは「転職の証」を1つ使う(持っている数 ${S.pass})。</p><p class="pv">${jobWhy()?`<b>今は転職できない</b><small>${jobWhy()}。証は、中ボスや主の宝箱(銅以上)から、ときどき出る。</small>`:`<b>今は転職できる</b><small>${{free:`${jname()}の職業レベルが${JFREE}以下なので、ただで変えられる`,max:`${jname()}の職業レベルが最大なので、自由に変えられる`,pass:'「転職の証」を1つ使って変えられる'}[jobBy()]}。</small>`}</p>${ks.map(([k,c])=>{const q=J(k),n=Object.keys(q.sk).length+Object.keys(SK).filter(o=>isC(o)&&kn(o)).length;return card('main',k,q.adv||k,q.adv?`${job(q.adv)}(${c.n})`:c.n,`職業レベル${jlv(k)}(${jnote(k)})。${c.d.split('。')[0]}。補正: ${fixes(k)}。覚えた技${n}${q.sp?`、残り${q.sp}P`:''}`,o.main===k,o.main!==k&&jobWhy()?'disabled':'')}).join('')}
  <button id="sks" style="width:100%" ${j.sp?'class="main"':''}>${job(j.adv||o.main)}の技を見る</button>
- <h3>出発するときのステータス</h3><p class="s">全体のレベル${lv0()}、${CLS[o.main].n}の職業レベル${jlv()}。装備、鍛え場、技の分は入っていない。</p>${statT(o.main,j.adv,lv0())}
- <h3>派生職</h3>${j.adv?'<p class="s" style="margin-bottom:8px">変える条件は、職業と同じ。職業レベルは、同じ系統の派生職で共通。</p>':''}${j.adv?Object.entries(ADV).filter(([k,a])=>a.f===o.main).map(([k,a])=>card('adv',k,k,a.n,a.d,j.adv===k,j.adv!==k&&jobWhy()?'disabled':'')).join(''):`<p class="s">冒険中に職業レベルが${UPLV}になると、${Object.values(ADV).filter(a=>a.f===o.main).map(a=>a.n).join('、')}のどれかになれる。</p>`}
+ <h3>出発するときのステータス</h3><p class="s">全体のレベル${lv0()}、${jname()}の職業レベル${jlv()}。装備、鍛え場、技の分は入っていない。</p>${statT(o.main,j.adv,lv0())}
+ ${STEP.slice(1).map((R2,i)=>{const l=Object.keys(ADV).filter(k=>rank(k)===i+1&&chain(k)[0]===o.main&&(j.jl?.[k]||upOk(o.main,k)||i===0||chain(cur()).includes(ADV[k].f)));return`<h3>${R2.n}(最大レベル${R2.max})</h3><p class="s" style="margin-bottom:8px">${STEP[i].n}のレベル${STEP[i].up}でなれる。${i?'':'別の道に変える条件は、転職と同じ。'}</p>${l.map(k=>{const a=ADV[k],on=j.adv===k,ok=upOk(o.main,k),nw=!j.jl?.[k]&&a.f===cur();return card('adv',k,k,a.n,`${j.jl?.[k]?`職業レベル${jlv(o.main,k)}。`:ok?'':`${job(a.f)}のレベルは今${jlv(o.main,a.f)}。`}${a.d}。${SK[a.sk].n}: ${SK[a.sk].d(1)}`,on,!on&&(!ok||!nw&&jobWhy())?'disabled':'')}).join('')||'<p class="s">まだ、なれる職業がない。</p>'}`}).join('')}
  <h3>いっしょに行く仲間 ${o.al.length}人(最大3人)</h3>${ks.map(([k,c])=>card('al',k,k,`${c.a}(${c.n})`,c.d.split('。')[0]+(full&&!o.al.includes(k)?`</small><small class="why">選べない理由: もう3人いる。だれかを外すと選べる`:k===o.main?`</small><small>${me()}と同じ職業だが、いっしょに行ける`:''),o.al.includes(k),full&&!o.al.includes(k)?'disabled':'')).join('')}<p class="s">仲間は自分で考えて動く。人数が増えると敵も強くなる。</p>`);
  $('sheet').scrollTop=y;const re=()=>{save();home();classes()};
  on('x',close);on('sks',()=>skills());on('nmb',()=>names(classes));$('sheet').querySelectorAll('[data-adv]').forEach(e=>e.onclick=()=>{if(e.dataset.adv!==j.adv)change('adv',e.dataset.adv)});
@@ -1294,7 +1350,7 @@ function classes(){ // 焚き火: 自分の職業と仲間
 const cleared=()=>Object.keys(S.clr).length,open=k=>(STG[k].need||0)<=cleared();
 function places(sel=S.set.stage,t=S.tier){ // 回廊の入口: 行き先と危険度。「ここへ出発」を押すまで、何も変えない
  const y=$('veil').hidden?0:$('sheet').scrollTop;
- sheet(`${head('行き先')}<p class="s" style="margin-bottom:10px">選んでから「ここへ出発」を押すと始まる。閉じると、選ぶ前のままになる。<br>今の全体のレベルは${lv0()}。${over(lv0(),sel,t)?`選んだ行き先の目安より高いので、敵の体力と攻撃が${Math.round(over(lv0(),sel,t)*OVER*100)}%増える`:'選んだ行き先の敵は、ふつうの強さ'}。</p>${Object.entries(STG).map(([k,v])=>{const b=S.rec.best?.[k];return`<button class="pick ${sel===k?'on':''}" data-stage="${k}" aria-pressed="${sel===k}" ${open(k)?'':'disabled'}><canvas data-b="${k}"></canvas><span>${v.n}<small>${open(k)?`${v.d}。目安は全体Lv${goalL(k,t)}`:`あと${v.need-cleared()}か所クリアすると開く`}</small>${b&&!S.clr[k]?`<small>最高${fln(b,k)}</small>`:''}</span><em>${sel===k?'選択中':S.clr[k]?'クリア済み':''}</em></button>${sel===k?`<button class="main here" id="here">ここへ出発${t?`(危険度${t})`:''}</button>`:''}`}).join('')}`+
+ sheet(`${head('行き先')}<p class="s" style="margin-bottom:10px">選んでから「ここへ出発」を押すと始まる。閉じると、選ぶ前のままになる。<br>今の全体のレベルは${lv0()}。${over(lv0(),sel,t)?`選んだ行き先の目安より高いので、敵の体力と攻撃が${Math.round(overP(over(lv0(),sel,t))*100)}%増える`:'選んだ行き先の敵は、ふつうの強さ'}。</p>${Object.entries(STG).map(([k,v])=>{const b=S.rec.best?.[k];return`<button class="pick ${sel===k?'on':''}" data-stage="${k}" aria-pressed="${sel===k}" ${open(k)?'':'disabled'}><canvas data-b="${k}"></canvas><span>${v.n}<small>${open(k)?`${v.d}。目安は全体Lv${goalL(k,t)}`:`あと${v.need-cleared()}か所クリアすると開く`}</small>${b&&!S.clr[k]?`<small>最高${fln(b,k)}</small>`:''}</span><em>${sel===k?'選択中':S.clr[k]?'クリア済み':''}</em></button>${sel===k?`<button class="main here" id="here">ここへ出発${t?`(危険度${t})`:''}</button>`:''}`}).join('')}`+
  (S.mt?`<div class="row" style="margin-top:12px"><div>危険度 ${t}<small>上げるほど敵が強くなり、装備、経験値、ゴールドが良くなる。${S.mt}まで選べる</small></div><button id="tm" aria-label="危険度を下げる" ${t<1?'disabled':''}>−</button><button id="tp" aria-label="危険度を上げる" ${t>=S.mt?'disabled':''}>+</button></div>${gains(t)}`:'<p class="s">どこかを一度クリアすると、危険度を上げて挑めるようになる。</p>')+'<button id="tb" style="width:100%;margin-top:12px">練習の洞をやり直す</button>');on('tb',()=>{close();enter(1)});
  $('sheet').scrollTop=y;on('x',close);on('here',()=>{S.set.stage=sel;S.tier=t;close();enter()});
  if(S.mt){on('tm',()=>places(sel,t-1));on('tp',()=>places(sel,t+1))}
@@ -1304,7 +1360,7 @@ function forge(){ // 鍛え場: ゴールドでずっと続く強化
  sheet(`${head('鍛え場')}<p>お金で${me()}を鍛える。どの職業でも効き、倒れてもなくならない。${S.run?'冒険の途中は鍛えられない。':''}</p><p>所持金 ${gp(S.gold)}</p>`+Object.entries(UPS).map(([k,u])=>{const l=S.up[k],c=u.b*(l+1);return`<div class="row"><div>${u.n} <span class="pips" aria-label="${l}/5">${'◆'.repeat(l)+'◇'.repeat(5-l)}</span><small>1段階ごとに、${u.d}</small><small>今: ${now[k](l)}${l<5?`<br>次: ${now[k](l+1)}`:''}</small></div><button data-b="${k}" class="${l<5&&S.gold>=c&&!S.run?'main':''}" ${S.run||l>4||S.gold<c?'disabled':''}>${l>4?'完了':gp(c)}</button></div>`}).join(''));
  on('x',close);$('sheet').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const k=e.dataset.b;S.gold-=UPS[k].b*(S.up[k]+1);S.up[k]++;save();home();forge()})}
 function record(){ // 開いた本: 記録
- const q=S.rec,l=[['冒険した回数',q.runs||0],['灯を持ち帰った回数',S.wins],['倒した敵',q.kills||0],['挑める危険度',S.mt],['なった派生職',`${(q.jobs||[]).length}/${Object.keys(ADV).length}`]];
+ const q=S.rec,l=[['冒険した回数',q.runs||0],['灯を持ち帰った回数',S.wins],['倒した敵',q.kills||0],['挑める危険度',S.mt],['なった中級職と上級職',`${(q.jobs||[]).length}/${Object.keys(ADV).length}`]];
  sheet(`${head('記録')}<dl>${l.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><h3>行き先ごと</h3><dl>${Object.entries(STG).map(([k,v])=>`<dt>${v.n}</dt><dd>${S.clr[k]?'クリア済み'+(q.tier?.[k]?`(危険度${q.tier[k]})`:''):q.best?.[k]?fln(q.best[k],k)+'まで':'まだ'}</dd>`).join('')}</dl>
  <h3>武器の熟練度</h3><dl>${Object.keys(WPN).map(k=>k.slice(2)).map(t=>`<dt>${ITEMS[t].ty}: ${SK['w_'+t].n}</dt><dd>Lv${ml(t)}</dd>`).join('')}</dl><h3>守りの熟練度</h3><dl><dt>盾で防ぐ</dt><dd>Lv${ml('shield')}</dd></dl><h3>最後の主</h3>${Object.entries(STG).map(([k,v])=>q.fb?.[k]||S.clr[k]?`<div class="row hero"><canvas data-m="${ART['boss_'+k]?'boss_'+k:'boss'}"></canvas><div>${v.boss}<small>${v.n}の主。${v.bd}。倒した数${q.fb?.[k]||1}</small><small>良い装備と宝箱を1つずつ落とす</small></div></div>`:'').join('')||'<p class="s">まだ、だれも倒していない。</p>'}<h3>敵の図鑑 ${Object.keys(FOES).filter(k=>k!=='boss'&&q.fo?.[k]).length}/${Object.keys(FOES).length-1}</h3>${Object.entries(FOES).filter(e=>e[0]!=='boss').map(([k,v])=>q.fo?.[k]?`<div class="row hero"><canvas data-m="${k}"></canvas><div>${k==='boss'?'最後の階の主':v.n}<small>${v.d}。${SENSE[k]?`感知は${ARC[SENSE[k][1]][1]}${SENSE[k][0]}マス。`:''}${COIN[k]?`お金は${COIN[k]}Gから。`:''}倒した数${q.fo[k]}${q.fl?.[k]?`、倒した最高Lv${q.fl[k]}`:''}</small>${k==='boss'?'':`<small>落とす物 合計${rate(k,S.tier)}%${S.tier?`(危険度${S.tier})`:''}。${k==='mimic'?'良品以上の装備のどれか':Object.entries(LOOT[k]).map(([i,n])=>`${ITEMS[i].n}${+(n*TI.drop(S.tier)).toFixed(1)}%`).join('、')}</small>`}</div></div>`:'').join('')||'<p class="s">敵を倒すと、ここに特徴が書かれる。</p>'}<p class="s" style="margin-top:12px">冒険の回数、倒した敵、行き先ごとの到達は、この拠点ができてからの記録。</p>`);on('x',close)}
 function cast(dx,dy){
@@ -1363,7 +1419,7 @@ let stOpen=false; // 持ち物の「ステータスの内訳」を開いてい�
 function bag(){
  const y=$('veil').hidden?0:$('sheet').scrollTop,b=G.p.bag.sort((a,c)=>ord(a.k)-ord(c.k)||(c.e?1:0)-(a.e?1:0)||(slot(a.k)?(a.uk?1:0)-(c.uk?1:0)||(a.uk?0:worth(c)-worth(a)):(unk(a.k)?1:0)-(unk(c.k)?1:0)||(unk(a.k)?nk(a.k).localeCompare(nk(c.k)):Object.keys(ITEMS).indexOf(a.k)-Object.keys(ITEMS).indexOf(c.k)))),gearTab=pack!=='use',l=b.map((i,n)=>[i,n]).filter(([i])=>gearTab?slot(i.k)===pack:!slot(i.k)),cur=gearTab&&worn(pack),cnt=f=>b.filter(f).length;
  const diff=i=>{if(!gearTab||i===cur||i.uk)return'';return`<small class="vs">${cur?'装備中の物と替えると':'装備すると'}: ${versus(i,cur)}</small>`};
- sheet(`${head(`持ち物 ${cnt(i=>!i.e)}/${BAG}枠`)}<p class="s" style="margin-bottom:6px">持ち物は${cnt(i=>!i.e)}枠。ほかに装備中が${cnt(i=>i.e)}点あり、枠には数えない。同じ道具は重ねて1枠になる。${G.bx?.length?`<br>宝箱: ${boxes(G.bx)}(枠には数えない)`:''}</p><p class="s" style="margin-bottom:10px">全体のレベル${G.p.lv}(次まで${need(G.p.lv)-G.p.xp})${G.tut?'':`<br>${CLS[G.p.cls].n}の職業レベル${jlv(G.p.cls)}(${jnote(G.p.cls)})`}<br>攻撃${atk()}、守り${armor()}、会心${crit()}%、魔法${Math.round(mg()*100)}%${Object.values(G.bn||{}).some(Boolean)?`<br>この冒険の強化: ${Object.entries(G.bn).filter(e=>e[1]).map(([k,n])=>BN[k].n+(n>1?'×'+n:'')).join('、')}`:''}</p><details id="std" ${stOpen?'open':''}><summary>ステータスの内訳</summary>${statT(G.p.cls,G.p.adv,G.p.lv,{hp:maxHp(),str:atk(),int:stat('int'),vit:armor(),agi:stat('agi')})}</details>
+ sheet(`${head(`持ち物 ${cnt(i=>!i.e)}/${BAG}枠`)}<p class="s" style="margin-bottom:6px">持ち物は${cnt(i=>!i.e)}枠。ほかに装備中が${cnt(i=>i.e)}点あり、枠には数えない。同じ道具は重ねて1枠になる。${G.bx?.length?`<br>宝箱: ${boxes(G.bx)}(枠には数えない)`:''}</p><p class="s" style="margin-bottom:10px">全体のレベル${G.p.lv}(次まで${need(G.p.lv)-G.p.xp})${G.tut?'':`<br>${jname(G.p.cls)}の職業レベル${jlv(G.p.cls)}(${jnote(G.p.cls)})`}<br>攻撃${atk()}、守り${armor()}、会心${crit()}%、魔法${Math.round(mg()*100)}%${Object.values(G.bn||{}).some(Boolean)?`<br>この冒険の強化: ${Object.entries(G.bn).filter(e=>e[1]).map(([k,n])=>BN[k].n+(n>1?'×'+n:'')).join('、')}`:''}</p><details id="std" ${stOpen?'open':''}><summary>ステータスの内訳</summary>${statT(G.p.cls,G.p.adv,G.p.lv,{hp:maxHp(),str:atk(),int:stat('int'),vit:armor(),agi:stat('agi')})}</details>
  <div class="tabs"><button data-z="use" class="${gearTab?'':'on'}" aria-pressed="${!gearTab}">道具 ${cnt(i=>!slot(i.k))}枠</button><button data-z="${gearTab?pack:'w'}" class="${gearTab?'on':''}" aria-pressed="${gearTab}">装備 ${cnt(i=>slot(i.k)&&!i.e)}枠(着用${cnt(i=>i.e)})</button></div>${gearTab?slots(pack,worn,z=>cnt(i=>slot(i.k)===z&&!i.e)):''}`+
  (l.map(([i,n])=>`<div class="row ${gearTab?'box':''}"><canvas data-k="${i.k}" data-q="${iq(i)}"></canvas><div>${tell(i)}${diff(i)}</div><button data-d="${n}" aria-label="${nm(i)}を置く" ${stuck(i)?'disabled':''}>${stuck(i)?'置けない':'置く'}</button><button class="main" data-u="${n}" ${gearTab&&(!dur(i)||stuck(i))?'disabled':''}>${gearTab?(stuck(i)?'外せない':i.e?'外す':'装備'):ITEMS[i.k].t==='staff'?'振る':ITEMS[i.k].th&&!unk(i.k)?'投げる':'使う'}</button></div>`).join('')||`<p class="s">${gearTab?PART[pack]+'の装備':'道具'}は持っていない。</p>`));
  $('sheet').scrollTop=y;$('sheet').querySelectorAll('[data-z]').forEach(e=>e.onclick=()=>{pack=e.dataset.z;bag()});
@@ -1398,7 +1454,7 @@ function finish(){
  S.best=Math.max(S.best,G.floor);if(o==='win'){S.wins++;S.clr[G.stage||'cave']=1}S.run=null;{const q=S.rec,k=G.stage||'cave';q.runs=(q.runs||0)+1;q.kills=(q.kills||0)+G.kills;(q.best=q.best||{})[k]=Math.max(q.best[k]||0,G.floor);if(o==='win')(q.tier=q.tier||{})[k]=Math.max(q.tier[k]||0,G.tier||0)}save();if(G.quit){G=null;return home()}draw();
  if(quiet)return;
  const T={dead:['力尽きた',`${fln(G.floor)}、${G.why||'何か'}${/^(やけど|空腹)$/.test(G.why)?'で倒れた':'に倒された'}。</p>${loss(g)}<p>`],home:['無事に帰った',`${fln(G.floor)}から${gp(g)}を持ち帰り、装備を倉庫に入れた。${calc}${cut?`途中で帰ったので、拾ったお金のうち${gp(G.gold-raw)}${lost.length?`と、次の${lost.length}点`:''}を失った。`:''}${lost.length?`</p><p class="pv">${lost.map(i=>i.k?nm(i):BOXES[i.g][0]+'の宝箱').join('、')}`:''}`],win:['消えない灯を手に入れた',`${st().n}に明かりが戻った。ほうびの${gp(300)}を含めて${gp(g)}を得た。${calc}装備は倉庫に入れた。`]}[o];
- sheet(`<h2>${T[0]}</h2><p>${T[1]}</p><p>全体のレベルは${G.l0&&G.l0<G.p.lv?`${G.l0}から${G.p.lv}に上がった`:G.p.lv}(次まで${need(G.p.lv)-G.p.xp})。倒した敵${G.kills}体。${G.tut?'':`${CLS[G.p.cls].n}の職業レベルは${G.jl&&G.jl<jlv(G.p.cls)?`${G.jl}から${jlv(G.p.cls)}に上がった`:`${jlv(G.p.cls)}`}(${jnote(G.p.cls)})。`}${o==='dead'?'':'覚えた技は次の冒険にも残る。'}${sold?`倉庫がいっぱいで、装備${sold}個はゴールドに換えた。`:''}${o!=='dead'&&G.bx?.length?`持ち帰った宝箱: ${boxes(G.bx)}。倉庫で開けられる。`:''}</p>${news.length?`<h3>鑑定で正体が分かった装備</h3>${news.map(i=>`<div class="row"><canvas data-k="${i.k}" data-q="${iq(i)}"></canvas><div>${tell(i)}</div></div>`).join('')}`:''}${up?`<h3>危険度${up}に挑めるようになった</h3><p>今は危険度${S.tier}。拠点の「行き先」でいつでも変えられる。危険度${up}では次のようになる。</p>${gains(up)}`:''}<div class="acts">${up?`<button id="tu">危険度${up}に上げて拠点へ</button>`:''}<button class="main" id="hm">${test?'テストの場所へ戻る':up?'このまま拠点へ':'拠点へ'}</button></div>`);const bye=()=>{if(test){testGo(1);return testMenu()}close();G=null;home()};on('hm',bye);if(up)on('tu',()=>{S.tier=up;save();bye()})}
+ sheet(`<h2>${T[0]}</h2><p>${T[1]}</p><p>全体のレベルは${G.l0&&G.l0<G.p.lv?`${G.l0}から${G.p.lv}に上がった`:G.p.lv}(次まで${need(G.p.lv)-G.p.xp})。倒した敵${G.kills}体。${G.tut?'':`${jname(G.p.cls)}の職業レベルは${G.jl?.[0]===cur(G.p.cls)&&G.jl[1]<jlv(G.p.cls)?`${G.jl[1]}から${jlv(G.p.cls)}に上がった`:`${jlv(G.p.cls)}`}(${jnote(G.p.cls)})。`}${o==='dead'?'':'覚えた技は次の冒険にも残る。'}${sold?`倉庫がいっぱいで、装備${sold}個はゴールドに換えた。`:''}${o!=='dead'&&G.bx?.length?`持ち帰った宝箱: ${boxes(G.bx)}。倉庫で開けられる。`:''}</p>${news.length?`<h3>鑑定で正体が分かった装備</h3>${news.map(i=>`<div class="row"><canvas data-k="${i.k}" data-q="${iq(i)}"></canvas><div>${tell(i)}</div></div>`).join('')}`:''}${up?`<h3>危険度${up}に挑めるようになった</h3><p>今は危険度${S.tier}。拠点の「行き先」でいつでも変えられる。危険度${up}では次のようになる。</p>${gains(up)}`:''}<div class="acts">${up?`<button id="tu">危険度${up}に上げて拠点へ</button>`:''}<button class="main" id="hm">${test?'テストの場所へ戻る':up?'このまま拠点へ':'拠点へ'}</button></div>`);const bye=()=>{if(test){testGo(1);return testMenu()}close();G=null;home()};on('hm',bye);if(up)on('tu',()=>{S.tier=up;save();bye()})}
 const FAQ=[['動きと罠',['自分が1回動くと、敵も1回動く。止まっていれば、敵も止まる。「待つ」はその場で1ターン、「休む」は回復するまで続けて過ごす。','「調べる」か自分をタップすると、2マス以内の罠が必ず見つかる。','右上の小さい地図を押すと全体、下の記録を押すと過去の戦いが見られる。']],
  ['敵と奇襲',['気づいていない敵は、あてもなく歩き回る。紫のマスが、その敵の感知の範囲。広さと向き(前方だけ、前と横、全方向)は、敵の種類で決まっている。','範囲に入ると「?」で怪しまれ(マスが赤くなる)、そのままいると「!」で気づかれる。「忍び足」の間と、草むらの中にいる間は、紫のマスが6割にせまくなる。点線は、ふだんの範囲。','気づかれていない敵を、範囲の外から攻撃すると奇襲。必ず当たり、2倍のダメージ。技でも同じ。杖、巻物、投げる物は2倍にならない。','「眠り」の敵は何も感じないので、どこから攻撃しても奇襲になる。眠りは、ダメージを受けるか、決まったターンのあと毎ターン1/2の確率でさめる。','凍りなどで動けない敵には1.5倍。敵の「Lv」は強さで、深い階と、高い危険度ほど上がる。まわりに壁が多いほど、敵も自分もかわしにくい。']],
  ['灯の明るさ',['「灯」のボタンで、普通、明るい、暗いの順に切り替わる。ターンは使わない。','明るい灯は、10マス先まで見え、罠に気づきやすい。敵の感知の範囲は1.3倍になる。暗い灯は、5マス先までしか見えず、罠にも気づきにくい。感知の範囲は7割になる。','主がいる階は、いつも全体が見える。']],
@@ -1406,7 +1462,7 @@ const FAQ=[['動きと罠',['自分が1回動くと、敵も1回動く。止ま�
  ['宝箱',[`各階に1個か2個ある。となりから進むと、その場で開く。木、銅、銀、金、虹の順に中身が良く、深い階ほど良い箱が出やすい。`,`どのレア度でも、${CHEST.trap}%は罠つき、${CHEST.mimic}%はいつわり箱、${CHEST.big}%は大当たり。罠は、とげ、爆発、毒矢、待ちぶせ(敵に囲まれる)の4種類で、何も備えずに受けると瀕死になる。罠つきでも中身はもらえる。`,'木と銅は、2マス以内で「調べる」と見分けられ、見つけた罠は開ける時に外せる。銀以上は「罠探知」が要る。守りを固めるか、「浄めの心」でも罠は軽くなる。','銀以上は、ほとんど鍵つき。「鍵開け」があれば、時間をかけて開けられる。良い箱ほど、開く確率が低く、長くかかる。失敗しても、また試せる。','いつわり箱がときどき落とす「使い捨ての鍵」なら、スキルがなくても、銀までの鍵を必ず1回で開けられる。罠といつわり箱は、鍵では防げない。',`罠探知、鍵開け、敵性感知は、盗賊か技の巻物で覚える共通スキル。枠は使わない。`,`敵性感知は、まわりの敵を、探索していない所でも地図に赤い印で出す。隠れる敵は、Lvが上がると分かる。草の中の敵はLv${HIDE.grass}、いつわり箱はLv${HIDE.mimic}、壁ぬけ幽霊はLv${HIDE.ghost}から。`,'大当たりからは、宝箱でしか出ない能力の装備と、技の巻物が出る。','中ボスと主が落とす宝箱は、罠も鍵もなく、持ち帰って倉庫で開ける。']],
  ['行商人',['地下6階から、最後の主の前の階までに、ときどき現れる。使えるのは、この冒険で拾ったお金だけ。拠点のお金は使えない。','品物の種類と個数は、会うたびに変わる。それぞれ個数に限りがあり、なくなると売り切れ。','行商人にその場でお金を払うと、品ぞろえが上がる。3段階まで上がり、この冒険の間だけ続く。共通スキル「商いの目」でも上がる。','未鑑定の装備も売っている。値段は本当の良さで決まるので、同じ種類なら、高いほど良い物。','買った物も、手に入れた物として扱う。途中で帰ると、半分を失うことがある。']],
  ['やけどと水',[`やけどの間は、毎ターン最大体力の${AIL.fi.rate}%が減る。${AIL.fi.min}ターンは必ず続き、そのあとは毎ターン1/2の確率で消える。自分、仲間、敵のどれも同じ。`,`溶岩でついた「ひどいやけど」は、毎ターン${AIL.fi.high}%が減る。中ボスと主には、減る量が1/4になる。`,'浅い水に入るか、水の杖か「水の輪」の水がかかると、すぐ消える。水の中にいれば、やけどしない。',`水に入るか水がかかると「濡れ」になり、水から出ても${AIL.wt.min}ターン続く。濡れている間は、やけどを1回防いで乾く。代わりに凍りやすく、凍る時間も長い。敵も同じなので、水をかけてから凍らせると長く止まる。`,'やけどでは、だれでも倒れる。毒だけなら、体力1で止まる。']],
- ['技と成長',['技は気力を使う。気力は毎ターン1戻る。茶色は武器の技、紫は覚えた技。','技は倒れても残る。つけられるのはアクティブ4つ、パッシブ3つ。付け替えは拠点か階段で。',`スキルは2種類。系統のスキルは、その系統(基本職と、そこからの派生職)でだけ覚えて使える。ほかの職業に変えても忘れず、戻ればまた使える。`,`共通スキルは、決まった職業でポイントを使うか、「技の巻物」で覚える。一度覚えれば、どの職業でも使え、Lvも同じ。${Object.values(CLS).map((c,i)=>`${c.n}は${Object.keys(SK).filter(k=>SK[k].h===Object.keys(CLS)[i]).map(k=>SK[k].n).join('、')}`).join('。')}。`,`スキルには、Lvとは別に熟練度がある。使うほど上がり、ずっと残る。熟練Lv2と3で、追加効果が1つずつつく。使う技は${MASU[1]}回と${MASU[2]}回。パッシブは、つけている間に効いた回数か、倒した敵の数で上がる。武器の技は、武器の熟練度Lv3とLv5で追加効果がつく。敵を止める追加効果は、中ボスと主には効かない。`,`レベルは2つある。全体のレベル(Lv)が上がると、どの職業でも同じようにステータスが伸びる。職業レベル(職)が上がると、その職業の補正が伸びる。どちらも、敵を倒すと上がる。`,`どちらのレベルも、冒険が終わっても、倒れても残る。全体のレベルは、転職しても変わらない。全体のレベルが行き先の目安より高いと、敵も少し強くなる(増え方は、自分の伸びより小さい)。`,`階ごとに選ぶ強化は、その冒険の間だけ。職業レベル${UPLV}で派生職を選べる。`,`職業レベルは、職業ごとに分かれている。最大は${JMAX}。スキルポイントは、どちらかのレベルが上がるか、5の倍数の階に着くと1ずつもらえる。`,`ステータスは5つ。${Object.values(STAT).slice(1).map(([n,d])=>`${n}は${d}`).join('。')}。内訳は「持ち物」と「仲間と職業」で見られる。`,`転職は「仲間と職業」で。職業レベル${JFREE}までは、ただで変えられる。そのあとは、最大にするか、「転職の証」を1つ使う。派生職を変えるときも同じ。`,`転職すると、前の職業の、次のレベルまでの経験値は0になる。職業レベルと覚えた技は残り、戻ればその続きから。`,`転職の証は、中ボスと主の宝箱を倉庫で開けると、銅${PASS[1]}%、銀${PASS[2]}%、金${PASS[3]}%、虹${PASS[4]}%で出る。`]],
+ ['技と成長',['技は気力を使う。気力は毎ターン1戻る。茶色は武器の技、紫は覚えた技。','技は倒れても残る。つけられるのはアクティブ4つ、パッシブ3つ。付け替えは拠点か階段で。',`スキルは2種類。系統のスキルは、その系統(初級職と、そこから進む中級職と上級職)でだけ覚えて使える。ほかの職業に変えても忘れず、戻ればまた使える。`,`共通スキルは、決まった職業でポイントを使うか、「技の巻物」で覚える。一度覚えれば、どの職業でも使え、Lvも同じ。${Object.values(CLS).map((c,i)=>`${c.n}は${Object.keys(SK).filter(k=>SK[k].h===Object.keys(CLS)[i]).map(k=>SK[k].n).join('、')}`).join('。')}。`,`スキルには、Lvとは別に熟練度がある。使うほど上がり、ずっと残る。熟練Lv2と3で、追加効果が1つずつつく。使う技は${MASU[1]}回と${MASU[2]}回。パッシブは、つけている間に効いた回数か、倒した敵の数で上がる。武器の技は、武器の熟練度Lv3とLv5で追加効果がつく。敵を止める追加効果は、中ボスと主には効かない。`,`レベルは2つある。全体のレベル(Lv)が上がると、どの職業でも同じようにステータスが伸びる。職業レベル(職)が上がると、その職業の補正が伸びる。どちらも、敵を倒すと上がる。`,`どちらのレベルも、冒険が終わっても、倒れても残る。全体のレベルは、転職しても変わらない。全体のレベルが行き先の目安より高いと、敵も強くなる。増え方は「行き先」に出る。危険度を上げると、目安も上がる。`,`階ごとに選ぶ強化は、その冒険の間だけ。職業には段がある。${STEP.map((q,i)=>`${q.n}は最大レベル${q.max}${STEP[i+1]?`で、レベル${q.up}になると${STEP[i+1].n}になれる`:''}`).join('。')}。前の段の補正と技は、進んでも残る。`,`職業レベルは、職業ごとに分かれていて、進むと新しい職業のレベル1から始まる。スキルポイントは、どちらかのレベルが上がるか、5の倍数の階に着くと1ずつもらえる。`,`ステータスは5つ。${Object.values(STAT).slice(1).map(([n,d])=>`${n}は${d}`).join('。')}。内訳は「持ち物」と「仲間と職業」で見られる。`,`転職は「仲間と職業」で。${STEP[0].n}のレベル${JFREE}までは、ただで変えられる。そのあとは、今の職業を最大にするか、「転職の証」を1つ使う。別の中級職に変えるときも同じ。次の段に進むのは、いつもただ。`,`転職すると、前の職業の、次のレベルまでの経験値は0になる。職業レベルと覚えた技は残り、戻ればその続きから。`,`転職の証は、中ボスと主の宝箱を倉庫で開けると、銅${PASS[1]}%、銀${PASS[2]}%、金${PASS[3]}%、虹${PASS[4]}%で出る。`]],
  ['装備と道具',['色は白、緑、青、橙の順に珍しい。「?」は未鑑定で、使うか身につけると分かる。鑑定の粉は1つ、鑑定の巻物は全部を鑑定する。','呪われた装備は、その冒険の間は外せない。清めの巻物か倉庫で解ける。','装備は使うと傷み、0で壊れる。持ち帰れば倉庫で直せる。','敵が落とす物は種類ごとに決まっている。「記録」の図鑑で見られる。']],
  ['セーブ',['自動で、この端末のこのブラウザに残る。',...(window.CLOUD?['ログインするまではお試しで、どこか1つをクリアするまで遊べる。拠点の「セーブ」でログインすると、クラウドにも残り、別の端末でも同じ続きから遊べる。両方で別々に進めたときは、どちらを残すか選ぶ。']:[]),'iPhoneでは、しばらく開かないと消えることがある。'+(window.CLOUD?'ログインしておくと安心。':'ホーム画面に追加しておくと、消えにくい。')]],
  ['拠点と危険度',['階段か帰り道の巻物で途中で帰ると、集めたお金と、手に入れた装備と宝箱が半分になる。拠点から持ってきた装備は残る。','5階ごとの「帰還のワープ」からなら、何も失わずに帰れる。倒れると、お金は半分、装備と宝箱はすべて失う。','10階ごとに中ボスが階段を守っている。中ボスと最後の主は宝箱を落とす。木、銅、銀、金、虹の順に良く、倉庫で開ける。','クリアすると危険度を上げられる。敵が強くなり、装備と経験値も良くなる。','お金は、敵を倒すか拾うと手に入る。敵の種類で額が決まり、深い階と難しい行き先の敵ほど多い。危険度の倍率は、ダンジョンから出た時に、持っているお金に掛かる。倒れたときと途中で帰ったときは、半分になった額に掛かる。']],
@@ -1480,7 +1536,7 @@ function home(){
  $('camp').hidden=false;$('play').hidden=true;if(!open(S.set.stage))S.set.stage='cave';S.set.al=S.set.al.slice(0,3);
  const j=J(S.set.main),yet=!S.tut,k=S.run?S.run.stage||'cave':yet?'tut':S.set.stage,t=S.run?S.run.tier:S.tier,a=S.run?(S.run.al||[]).map(a=>a.k):S.set.al;
  $('gold').innerHTML=S.run?`${gp(S.run.gold)}<small>拠点に${gp(S.gold)}</small>`:gp(S.gold);$('camp').classList.toggle('away',!!S.run||yet);$('go').textContent=S.run?'続きから始める':yet?'練習の洞へ':'冒険に出る';$('quit').hidden=!S.run;$('tst').hidden=!debug;$('dst').disabled=!!S.run||yet;
- $('dst').innerHTML=`<span>${S.run?'':'<small>次の行き先</small>'}${STG[k].n}${S.mt?` 危険度${t||0}`:''}<small>${S.run?S.run.tut?tutNo(S.run):`${fln(S.run.floor,k)}、全体Lv${S.run.p.lv}、${CLS[S.run.p.cls||'mage'].n}Lv${jlv(S.run.p.cls||'mage')}`:yet?`${me()}(見習い)。クリアすると職業を選べる`:`全体Lv${lv0()}、${CLS[S.set.main].n}Lv${jlv()}。${me()}(${job(j.adv||S.set.main)})、${a.length?a.map(q=>`${CLS[q].a}(${CLS[q].n})`).join('、'):'仲間なし'}`}</small></span><em>${S.run?'冒険の途中':yet?'':'変える'}</em>`;
+ $('dst').innerHTML=`<span>${S.run?'':'<small>次の行き先</small>'}${STG[k].n}${S.mt?` 危険度${t||0}`:''}<small>${S.run?S.run.tut?tutNo(S.run):`${fln(S.run.floor,k)}、全体Lv${S.run.p.lv}、${jname(S.run.p.cls||'mage')}Lv${jlv(S.run.p.cls||'mage')}`:yet?`${me()}(見習い)。クリアすると職業を選べる`:`全体Lv${lv0()}、職業Lv${jlv()}。${me()}(${job(j.adv||S.set.main)})、${a.length?a.map(q=>`${CLS[q].a}(${CLS[q].n})`).join('、'):'仲間なし'}`}</small></span><em>${S.run?'冒険の途中':yet?'':'変える'}</em>`;
  $('tip').innerHTML=`<canvas data-h="${a[0]||'mage'}"></canvas><span>${a[0]||S.run?.tut?CLS[a[0]||'mage'].a+'「':''}${advice()}${a[0]||S.run?.tut?'」':''}</span>`;
  const mark={dojo:!S.run&&j.sp?j.sp+'P':'',box:S.bx?.length?`宝箱${S.bx.length}`:S.stash.length||'',forge:!S.run&&Object.keys(UPS).some(k=>S.up[k]<5&&S.gold>=UPS[k].b*(S.up[k]+1))?'+':''};
  for(const v of YARD){const e=$(v.id),m=mark[v.id];e.innerHTML=`<span>${v.n}${m?`<i>${m}</i>`:''}</span>`;e.classList.toggle('new',!!m&&v.id!=='box');e.disabled=!!S.run||yet}
@@ -1489,8 +1545,8 @@ function enter(tut){
  if(!S.run&&!tut&&S.tut&&capped()){home();return nag(1)}
  const cls=S.set.main;if(!S.run&&(tut===1||!S.tut)||S.run?.tut&&!S.run.tv)tutRun();else
  if(S.run){G=S.run;const p=G.p;G.al=G.al||[];if(!p.cls){p.cls='mage';p.sk={bolt:1};p.cd={};G.pts=p.lv-1}if(p.sk)fit(p);G.bn=G.bn||{};if(p.sk){const o={sk:p.sk,on:p.on,sp:G.sp??(G.pts||0),adv:p.adv||''};S.job[p.cls]=o;o.tot=o.sp+Object.keys(o.sk).reduce((t,k)=>t+(fresh(p.cls).on.includes(k)||ADV[o.adv]?.sk===k?spent(k)-LEARN:spent(k)),0);for(const k of ['sk','on'])delete p[k];for(const k of ['sp','pts','ch'])delete G[k]}unite();p.adv=J().adv;if(p.ep==null)p.ep=epMax();if(G.t.length!==W*H){G.foes=[];build();log('地形が作り直された')}}else{
-  G=S.run={look:masks(),stage:S.set.stage,al:S.set.al.map((k,i)=>({k,id:'a'+i,x:-9,y:-9,hp:CLS[k].hp,cd:0})),floor:1,nw:1,last:STG[S.set.stage].last,bx:[],...(tut==='test'?{test:1}:{}),bn:{},tier:S.tier,gx:1,jl:jlv(cls),l0:S.lv,gold:0,kills:0,log:[],p:{x:0,y:0,dx:1,hp:0,lv:lv0(),xp:S.xp||0,fd:100,sl:0,im:0,cls,adv:J(cls).adv,cd:{},ep:32,bag:cls!=='mage'?[{k:{sword:'sword',thief:'dagger',cleric:'hammer'}[cls],v:1,e:true},{k:'blow',c:2+S.up.kit}]:[{k:'rod',v:1,e:true},{k:'fire',c:3+S.up.kit},{k:'blow',c:2+S.up.kit}]}};
-  const kl=STG[G.stage].lv||1;if(kl>1){const w=G.p.bag.find(i=>slot(i.k)==='w');if(w)w.v=kl-1;G.p.bag.push({k:'shield',v:kl-1,q:0,a:[],e:true})}for(const i of S.stash.filter(i=>i.t)){G.p.bag=G.p.bag.filter(o=>slot(o.k)!==slot(i.k));const {t,...o}=i;G.p.bag.push({...o,e:dur(o)>0})}S.stash=S.stash.filter(i=>!i.t);G.p.bag.push({k:'heal',c:1},{k:'bread',c:1});G.p.bag.forEach(i=>i.own=1);G.p.hp=maxHp();G.al.forEach(a=>a.hp=alMax(a));build();log(G.test?'テスト開始。印のついた物を確かめて、階段で終える':`${st().n}、${fln(1)}。階段を探そう`)}
+  G=S.run={look:masks(),stage:S.set.stage,al:S.set.al.map((k,i)=>({k,id:'a'+i,x:-9,y:-9,hp:CLS[k].hp,cd:0})),floor:1,nw:1,last:STG[S.set.stage].last,bx:[],...(tut==='test'?{test:1}:{}),bn:{},tier:S.tier,gx:1,jl:[cur(cls),jlv(cls)],l0:S.lv,gold:0,kills:0,log:[],p:{x:0,y:0,dx:1,hp:0,lv:lv0(),xp:S.xp||0,fd:100,sl:0,im:0,cls,adv:J(cls).adv,cd:{},ep:32,bag:cls!=='mage'?[{k:{sword:'sword',thief:'dagger',cleric:'hammer'}[cls],v:1,e:true},{k:'blow',c:2+S.up.kit}]:[{k:'rod',v:1,e:true},{k:'fire',c:3+S.up.kit},{k:'blow',c:2+S.up.kit}]}};
+  const kl=STG[G.stage].lv||1;if(kl>1){const w=G.p.bag.find(i=>slot(i.k)==='w');if(w)w.v=kl-1;G.p.bag.push({k:'shield',v:kl-1,q:0,a:[],e:true})}for(const i of S.stash.filter(i=>i.t)){G.p.bag=G.p.bag.filter(o=>slot(o.k)!==slot(i.k));const {t,...o}=i;G.p.bag.push({...o,e:dur(o)>0})}S.stash=S.stash.filter(i=>!i.t);G.p.bag.push({k:'heal',c:1},{k:'bread',c:1});G.p.bag.forEach(i=>i.own=1);G.p.hp=maxHp();G.p.ep=epMax();G.al.forEach(a=>a.hp=alMax(a));build();log(G.test?'テスト開始。印のついた物を確かめて、階段で終える':`${st().n}、${fln(1)}。階段を探そう`)}
  cam=null;pos.clear();fx=[];aim=null;wide=false;tipOn=null;if(!G.tut)S.best=Math.max(S.best,G.floor);save();if(noSave)log(WARN);$('camp').hidden=true;$('play').hidden=false;fold();goal=null;size();grab();draw();if(!quiet){if(G.bc)boon();else if(ripe())learn()}}
 
 /* ===== ドット絵 ===== */
@@ -1506,7 +1562,7 @@ const ART={ // 左半分だけ描き、左右反転でつなぐ
  boss:'k..k...|kk.kk..|kPkkPkk|.kPPPPP|..kPPPP|..kPrrP|..kPPrP|.kkPPPP|kPPkPPP|kPPPwkw|kPPPPPP|kpPPPPP|kppPPPP|.kkkkkk',
  potion:'..kk|..nn|.kww|kwww|kxxx|kxxx|kxxx|.kkk',key:'..kk|.kxx|.kx.|.kxx|..kk|..kx|..kx|..kk',pouch:'....|..kk|..nn|..kk|.kxx|kxwx|kxxx|.kkk',scroll:'kkkk|kwww|.kwx|.kww|.kwx|.kww|kwww|kkkk',bread:'....|..kk|.kxx|kxxx|kxwx|kxxx|kxxx|.kkk',
  shield:'kkkk|kxxw|kxxw|kwww|kxxw|kxxw|.kxw|..kk',gold:'..kk|.kyy|kyyY|kyYk|kyYk|kyyY|.kyy|..kk',charm:'..kk|.k..|.k..|..k.|.kkk|kxxx|kxwx|.kxx',lamp:'..kk|.k..|kkkk|.kyy|kyyw|kyww|.kyy|kkkk'};
-C['Ж']='#9a7440';C['Щ']='#66491f';for(const [k,a,b] of [['novice','e','E'],['peddler','Ж','Щ'],['sword','i','j'],['mage','r','R'],['thief','q','Q'],['cleric','u','U'],...Object.entries(ADV).map(([k,a],i)=>{const x=String.fromCharCode(0x391+i),y=String.fromCharCode(0x400+i);C[x]=a.c[0];C[y]=a.c[1];return[k,x,y]})])ART['h_'+k]=ART.hero.replace(/r/g,a).replace(/R/g,b);
+C['Ж']='#9a7440';C['Щ']='#66491f';for(const [k,a,b] of [['novice','e','E'],['peddler','Ж','Щ'],['sword','i','j'],['mage','r','R'],['thief','q','Q'],['cleric','u','U'],...Object.entries(ADV).map(([k,a],i)=>{const x=String.fromCharCode(0x391+i),y=String.fromCharCode(0x500+i);C[x]=a.c[0];C[y]=a.c[1];return[k,x,y]})]){ART['h_'+k]=ART.hero.replace(/r/g,a).replace(/R/g,b);if(ADV[k]&&rank(k)>1)ART['h_'+k]=ART['h_'+k].split('|').map((l,i)=>i===1?'....kyk':i===4?l.slice(0,5)+'yy':i===11?l.slice(0,5)+'yY':l).join('|')} // 上級職は金の飾りつき
 Object.assign(ART,{ // 主の絵。20×20
  boss_plain:'k...k.....|kyk.kyk...|.kyk.kyk..|.kyykkyk..|..kyyyyk..|...kkkyyk.|.....kkyk.|..kk..kkkk|.kggkkgggg|..kkgggggg|....kgykgg|....kgkkgg|....kggggg|.....kgggU|.....kgUUU|..kkkkgUkk|.kgggggkUU|kggggggggg|kgYggggggg|kkkkkkkkkk',
  boss_ice:'..........|k.........|kk....kkkk|.ck..kwccc|.kck.kccii|..kckkciii|k..kkkciii|kk..kcciij|.ckkkciiij|.kcckkciii|..kkkkkkkk|...kkiiiii|kkkkiykiyk|kccckikkik|.kkkkiiiii|..kkkiwkkk|.kckkkwkwk|.ck..kk.kk|kk........|k.........',
@@ -1719,7 +1775,7 @@ function mini(){const pc=pcv(),g0=g;if(pc){const c=$('mm'),q=Math.min(devicePixe
  if(G.shop&&G.seen[I(G.shop.x,G.shop.y)]){at2(G.shop.x,G.shop.y,'#14211f',2.5);at2(G.shop.x,G.shop.y,'#ff9a3c',1.5)}if(G.gate&&G.seen[I(G.gate.x,G.gate.y)]){at2(G.gate.x,G.gate.y,'#14211f',2.5);at2(G.gate.x,G.gate.y,'#7fe8ff',1.5)}
  const e=pc?0:.5;for(const i of G.items)if(G.seen[I(i.x,i.y)])at2(i.x,i.y,'#f6d95c');if(G.stairs&&G.seen[I(...xy(G.stairs))]){const x=G.stairs.x-sx,y=G.stairs.y-sy;if(x>=0&&y>=0&&x<n&&y<n)steps(ox+(x+.5)*z-5,oy+(y+.5)*z-5,10)}
  for(const f of G.foes)if(shown(f)||hid(f)&&G.seen[I(f.x,f.y)])at2(f.x,f.y,hid(f)?'#f6d95c':'#e2503a',hid(f)?0:e);for(const o of sensed())at2(o.x,o.y,o.b?'#ff9a3c':'#ff4f4f',o.b?e+1:e);for(const a of als())at2(a.x,a.y,TINT[a.k]);at2(G.p.x,G.p.y,'#14211f',1.5);at2(G.p.x,G.p.y,'#4fd6ff',.5);g=g0}
-function hud(){const p=G.p,m=maxHp();$('tsw').hidden=!G.test;$('fl').textContent=G.test===1?'テスト':G.test===3?'テスト 箱':G.stage==='tut'?`練習${G.floor}階`:`${G.stage==='plain'?'E':'B'}${G.floor}`;if(!G.test&&!G.tut||G.test===2){$('fl').innerHTML+=`<small>Lv${p.lv} 職${jlv(p.cls)}</small>`;$('fl').setAttribute('aria-label',`${fln(G.floor)}、全体のレベル${p.lv}、${CLS[p.cls].n}の職業レベル${jlv(p.cls)}`)}else $('fl').removeAttribute('aria-label');$('hpt').innerHTML=`${p.po>0?'毒':p.fi>0?'火<u>傷</u>':'体<u>力</u>'}<u> </u>${p.hp}/${m}`;$('hpb').style.background=p.po>0?'#8a5fc0':p.fi>0?'#d9702c':'';$('hpb').style.width=p.hp/m*100+'%';$('ept').innerHTML=`気<u>力 </u>${p.ep}/${epMax()}`;$('epb').style.width=p.ep/epMax()*100+'%';$('snk').innerHTML=`忍び足<br>${G.sneak?'中':'なし'}`;$('snk').className=G.sneak?'on':'';$('snk').setAttribute('aria-pressed',!!G.sneak);$('lmp').hidden=!!G.tut;$('lmp').innerHTML=`灯<br>${lamp()[0]}`;$('lmp').className=G.br>0?'hi':G.br<0?'lo':'';$('lmp').setAttribute('aria-label',`灯の明るさを切り替える。今は${lamp()[0]}`);$('fdt').innerHTML=`<u>満</u>腹<u> </u>${p.fd}%`;$('fdb').style.width=p.fd+'%';$('gd').innerHTML=gp(G.gold);
+function hud(){const p=G.p,m=maxHp();$('tsw').hidden=!G.test;$('fl').textContent=G.test===1?'テスト':G.test===3?'テスト 箱':G.stage==='tut'?`練習${G.floor}階`:`${G.stage==='plain'?'E':'B'}${G.floor}`;if(!G.test&&!G.tut||G.test===2){$('fl').innerHTML+=`<small>Lv${p.lv} 職${jlv(p.cls)}</small>`;$('fl').setAttribute('aria-label',`${fln(G.floor)}、全体のレベル${p.lv}、${jname(p.cls)}の職業レベル${jlv(p.cls)}`)}else $('fl').removeAttribute('aria-label');$('hpt').innerHTML=`${p.po>0?'毒':p.fi>0?'火<u>傷</u>':'体<u>力</u>'}<u> </u>${p.hp}/${m}`;$('hpb').style.background=p.po>0?'#8a5fc0':p.fi>0?'#d9702c':'';$('hpb').style.width=p.hp/m*100+'%';$('ept').innerHTML=`気<u>力 </u>${p.ep}/${epMax()}`;$('epb').style.width=p.ep/epMax()*100+'%';$('snk').innerHTML=`忍び足<br>${G.sneak?'中':'なし'}`;$('snk').className=G.sneak?'on':'';$('snk').setAttribute('aria-pressed',!!G.sneak);$('lmp').hidden=!!G.tut;$('lmp').innerHTML=`灯<br>${lamp()[0]}`;$('lmp').className=G.br>0?'hi':G.br<0?'lo':'';$('lmp').setAttribute('aria-label',`灯の明るさを切り替える。今は${lamp()[0]}`);$('fdt').innerHTML=`<u>満</u>腹<u> </u>${p.fd}%`;$('fdb').style.width=p.fd+'%';$('gd').innerHTML=gp(G.gold);
  {const e=$('log'),pc=pcv(),mx=Math.max(20,e.clientHeight),big=mx>=150,all=G.hist?.length||G.log.length,l=G.hist?.length?G.hist.slice(big?-6:-16):G.log.map(t=>[0,t]).slice(big?-6:-16),last=l.at(-1)?.[0];
   e.innerHTML=l.map(([n,t,s])=>`<p class="${n===last?'now':''}">${pc?t:s||t}</p>`).join('');const tall=()=>[...e.children].reduce((n,p)=>n+p.offsetHeight,0);const top=big?Math.min(mx,170)-22:mx;while(e.children.length>1&&tall()>top)e.firstChild.remove();
   if(big){const c=all-e.children.length;if(c>0)e.insertAdjacentHTML('afterbegin',`<p class="more old">▲ 前の記録 ${c}件(押すと見る)</p>`);}else{
@@ -1947,7 +2003,9 @@ function adopt(s){ // セーブを読みこみ、前の版の物は今の形に�
  if(S.run&&!S.run.gx){S.run.gold=Math.round((S.run.gold||0)/TI.gold(S.run.tier||0));S.run.gx=1} // 版39までは、拾う時に危険度の倍率を掛けていた
  if(!(s.lv>=1)){ // 版48までは全体のレベルが残らなかった。もらったスキルポイントの合計から見積もる(1つを経験値60とする。最大15)
   let x=60*Object.values(S.job).reduce((t,j)=>t+(+j.tot||0),0);S.lv=1;while(S.lv<15&&x>=need(S.lv)){x-=need(S.lv);S.lv++}S.xp=0;const r=S.run;if(r&&!r.tut){const p=r.p;if(p.lv>S.lv){S.lv=p.lv;S.xp=p.xp||0}else{p.lv=S.lv;p.xp=0}}}
- S.lv=Math.max(1,Math.floor(+S.lv||1));S.xp=Math.max(0,+S.xp||0);S.pass=Math.max(0,Math.floor(+S.pass||0));for(const j of Object.values(S.job)){if(j.lv!=null)j.lv=Math.max(1,Math.min(JMAX,Math.floor(+j.lv||1)));if(j.xp!=null)j.xp=Math.max(0,Math.floor(+j.xp||0))}
+ S.lv=Math.max(1,Math.floor(+S.lv||1));S.xp=Math.max(0,+S.xp||0);S.pass=Math.max(0,Math.floor(+S.pass||0));for(const j of Object.values(S.job)){ // 版49までは、職業レベルが系統で1つ(最大20)だった。中級職なら、そのレベルを中級職に移す
+  const n=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(+v||0)));if(!ADV[j.adv])j.adv='';if(j.adv&&!j.jl){j.jl={[j.adv]:[n(j.lv,1,STEP[1].max),0]};j.lv=STEP[0].max;j.xp=0}
+  if(j.lv!=null)j.lv=n(j.lv,1,STEP[0].max);if(j.xp!=null)j.xp=j.lv>=STEP[0].max?0:n(j.xp,0,1e9);if(j.jl&&typeof j.jl==='object')for(const k in j.jl){if(!ADV[k]||!Array.isArray(j.jl[k]))delete j.jl[k];else j.jl[k]=[n(j.jl[k][0],1,STEP[rank(k)].max),n(j.jl[k][1],0,1e9)]}else delete j.jl;if(j.adv&&!j.jl?.[j.adv])(j.jl??={})[j.adv]=[1,0]}
  unite();mendold(S.stash);mendold(S.run?.p?.bag);mendold(S.run?.items);
  if(!S.tut&&!S.run?.tut&&(S.best||S.wins||S.gold||S.run||S.stash.length||S.rec.runs))S.tut=2; // 前の版のセーブは、練習も職業選びも済んだものとする
  if(S.name&&S.name!=='トモ')S.named=1} // もう自分で決めた人には聞かない
@@ -1993,6 +2051,6 @@ function start(d){let raw=null;
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S:test||S,playing:!test&&!$('play').hidden}));
 if(hot?.ready)hot.ready(start);else{start(hot?.data);cboot()}
 // 動作確認用
-window.dungeon={stat,jobS,lvS,lv0,fixes,GOAL,over,finish,jgain,jneed,jlv,jxp,JMAX,JFREE,PASS,jobBy,chests,sync,spr,packS,unpack,saves,save,report,get hold(){return hold},get noSave(){return noSave},sensed,HIDE,SENSE_R,EX,LOCK,TELL,unlock,pickGo,lockP,lockT,know,SM,uv,adept,useUp,uses,stepsOf,BT,ambush,refHp,notice,CHEST,crate,openBox,unite,comT,lvOf,needP,isC,kin,WAS,coins,COIN,settle2,build,SHOP,shopAt,ask,stock,shop,goods,fine,soak,facing2,vr,glow,look4:1,senses,doze,face8,foe,ignite,wash,ails,AIL,springs,hit:f=>hit(f,99),stay,settle,flow,get mapBox(){return{T,cam,vw,vh}},get test(){return test},advice,hint,get tip(){return tipOn},choose,change,jobWhy,lesson,names,TIPS,help,me,history,stats,versus,plus,price,LOOT,rate,spoil,busy,travel,aimWalk,bag,skills,stairs,ring,dur,dmax,fixc,wear,CU,MASK,LOOK,stuck,unk,nm,tell,find,masks,curse,hid,icons,armor,PART,FAR,AF,UQ,ART,FULL,get S(){return S},get G(){return G},enter,step,end,use,cast,epMax,alerted,cool,J,WPN,ml,acts,worn,BN,deal,bless,redo,fresh,skill,mine,raise,cost,rk,kn,SK,classes,places,forge,record,slot,worth,gear,stash,down,dist,sees,can,at,atk,maxHp,I,D8,ITEMS,FOES,quiet:v=>quiet=v,aim:v=>aim=v,draw,home,STG,CLS,ADV,ripe,promote,learn,ACT,PAS,maxAl:alMax,danger};
+window.dungeon={stat,jobS,lvS,lv0,fixes,GOAL,over,finish,jgain,jneed,jlv,jxp,jget,jset,STEP,chain,rank,cur,nextJ,learn,job,JFREE,PASS,jobBy,chests,sync,spr,packS,unpack,saves,save,report,get hold(){return hold},get noSave(){return noSave},sensed,HIDE,SENSE_R,EX,LOCK,TELL,unlock,pickGo,lockP,lockT,know,SM,uv,adept,useUp,uses,stepsOf,BT,ambush,refHp,notice,CHEST,crate,openBox,unite,comT,lvOf,needP,isC,kin,WAS,coins,COIN,settle2,build,SHOP,shopAt,ask,stock,shop,goods,fine,soak,facing2,vr,glow,look4:1,senses,doze,face8,foe,ignite,wash,ails,AIL,springs,hit:f=>hit(f,99),stay,settle,flow,get mapBox(){return{T,cam,vw,vh}},get test(){return test},advice,hint,get tip(){return tipOn},choose,change,jobWhy,lesson,names,TIPS,help,me,history,stats,versus,plus,price,LOOT,rate,spoil,busy,travel,aimWalk,bag,skills,stairs,ring,dur,dmax,fixc,wear,CU,MASK,LOOK,stuck,unk,nm,tell,find,masks,curse,hid,icons,armor,PART,FAR,AF,UQ,ART,FULL,get S(){return S},get G(){return G},enter,step,end,use,cast,epMax,alerted,cool,J,WPN,ml,acts,worn,BN,deal,bless,redo,fresh,skill,mine,raise,cost,rk,kn,SK,classes,places,forge,record,slot,worth,gear,stash,down,dist,sees,can,at,atk,maxHp,I,D8,ITEMS,FOES,quiet:v=>quiet=v,aim:v=>aim=v,draw,home,STG,CLS,ADV,ripe,promote,learn,ACT,PAS,maxAl:alMax,danger};
 }
 </script></body></html>
